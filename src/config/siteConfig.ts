@@ -14,10 +14,10 @@ export const siteConfig: SiteConfig = {
 	// Aemeath 主题版本
 	themeVersion: "V3.0.2",
 
-	// 站点 URL
-	// ⚠️ 部署到腾讯云 CloudBase 后，请把这里换成真实域名（如 https://你的域名.com 或 CloudBase 默认域名）
+	// 站点 URL：腾讯云 CloudBase 静态托管默认域名
 	// 这个地址会影响 RSS、站点地图、评论路径和分享链接
-	site_url: "https://example.com",
+	site_url:
+		"https://pipihome-awkward-flyingfish-d8c3geffd15d7.webapps.tcloudbase.com",
 
 	// 站点描述
 	description: "屁屁大王的个人博客，记录技术、动漫与生活中的所思所想。",

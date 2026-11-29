@@ -3,28 +3,13 @@ import { Icon } from "astro-icon/components";
 import { blogChangelogEntries } from "@/data/blog-changelog";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 
-// 只保留一条「博客成长轨迹」：不再重复展示按日更新记录与折叠框。
+// 数据源按「最新在前」维护，时间轴按「从旧到新」展示。
 const latest = blogChangelogEntries[0];
-const versionSteps = [
-	...new Set([
-		"V1.0.0",
-		"V1.5.0",
-		"V2.0.0",
-		"V2.3.0",
-		"V3.0.0",
-		latest.version,
-	]),
-];
-const milestones = versionSteps.map((version) => {
-	const entry =
-		blogChangelogEntries.find((item) => item.version === version) ?? latest;
-	return {
-		version,
-		label: entry.kind,
-		date: entry.date.replaceAll("-", "."),
-		current: version === latest.version,
-	};
-});
+const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
+	...entry,
+	date: entry.date.replaceAll("-", "."),
+	current: entry.version === latest.version,
+}));
 ---
 
 <MainGridLayout title="博客更新日志" description="屁屁大王博客的成长轨迹">
@@ -37,7 +22,7 @@ const milestones = versionSteps.map((version) => {
 				<span>PUBLIC RECORD</span>
 			</div>
 			<h1 id="growth-title">博客成长轨迹</h1>
-			<p>从第一次上线到现在，每一次改版都留下一枚路标。这里只保留一条主线，回看时更清楚。</p>
+			<p>从第一次上线到现在，每一次大型改版都留下一枚路标。这里只记录影响体验的关键阶段，小修小补不再逐条展开。</p>
 		</header>
 
 		<nav class="growth-nav card-base" aria-label="日志页面导航">
@@ -59,11 +44,12 @@ const milestones = versionSteps.map((version) => {
 
 			<ol class="growth-track">
 				{milestones.map((milestone) => (
-					<li class:list={["growth-node", { "is-current": milestone.current }]}>
+					<li class:list={["growth-node", `tone-${milestone.tone}`, { "is-current": milestone.current }]}>
 						<span class="growth-node__dot" aria-hidden="true"></span>
 						<article class="growth-node__card">
 							<div class="growth-node__top">
 								<strong>{milestone.version}</strong>
+								<span class="growth-node__kind">{milestone.kind}</span>
 								{milestone.current && (
 									<span class="growth-node__badge">
 										<Icon is:inline name="material-symbols:workspace-premium-rounded" aria-hidden="true" />
@@ -72,7 +58,18 @@ const milestones = versionSteps.map((version) => {
 								)}
 							</div>
 							<time>{milestone.date}</time>
-							<span class="growth-node__label">{milestone.label}</span>
+							<h3>{milestone.title}</h3>
+							<p class="growth-node__summary">{milestone.summary}</p>
+							<ul class="growth-node__details">
+								{milestone.details.map((detail) => (
+									<li>{detail}</li>
+								))}
+							</ul>
+							<div class="growth-node__tags">
+								{milestone.tags.map((tag) => (
+									<span>{tag}</span>
+								))}
+							</div>
 						</article>
 					</li>
 				))}
@@ -205,52 +202,58 @@ const milestones = versionSteps.map((version) => {
 	}
 
 	.growth-track {
+		--node-color: var(--primary);
 		position: relative;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 		gap: 1rem;
-		padding: 0;
+		margin: 0;
+		padding: 0 0 0 1.9rem;
 		list-style: none;
 	}
 
 	.growth-track::before {
 		content: "";
 		position: absolute;
-		top: 0.4rem;
-		left: 1rem;
-		right: 1rem;
-		height: 1px;
-		background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--primary) 36%, var(--line-divider)) 0 6px, transparent 6px 11px);
+		top: 0.6rem;
+		bottom: 0.6rem;
+		left: 0.5rem;
+		width: 1px;
+		background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--primary) 38%, var(--line-divider)) 0 6px, transparent 6px 11px);
 	}
 
-	.growth-node { position: relative; padding-top: 1.1rem; }
+	.growth-node { position: relative; --node-color: #4b8dff; }
+	.growth-node.tone-blue { --node-color: #4b8dff; }
+	.growth-node.tone-mint { --node-color: #2fae86; }
+	.growth-node.tone-gold { --node-color: #d79a2b; }
+	.growth-node.tone-violet { --node-color: #8d6bdf; }
 
 	.growth-node__dot {
 		position: absolute;
-		top: 0.15rem;
-		left: 0.6rem;
-		width: 0.7rem;
-		height: 0.7rem;
+		top: 1.15rem;
+		left: -1.61rem;
+		width: 0.8rem;
+		height: 0.8rem;
 		border: 2px solid var(--card-bg);
 		border-radius: 50%;
-		background: color-mix(in srgb, var(--primary) 55%, var(--line-divider));
-		box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+		background: color-mix(in srgb, var(--node-color) 62%, var(--line-divider));
+		box-shadow: 0 0 0 1px color-mix(in srgb, var(--node-color) 45%, transparent);
 	}
 
 	.growth-node.is-current .growth-node__dot {
-		background: var(--primary);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 18%, transparent);
+		background: var(--node-color);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--node-color) 20%, transparent);
 	}
 
-	/* 友链卡片里学来的装饰：异形圆角 + 歪斜虚线徽章 + 掠光 */
+	/* 卡片保留一点异形圆角与掠光，但改成纵向布局，方便放完整阶段说明 */
 	.growth-node__card {
 		position: relative;
 		isolation: isolate;
 		overflow: hidden;
-		padding: 0.9rem 0.95rem;
+		padding: 1rem 1.1rem;
 		border: 1px solid var(--line-divider);
+		border-left: 3px solid color-mix(in srgb, var(--node-color) 60%, var(--line-divider));
 		border-radius: 10px 7px 12px 8px;
-		background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+		background: color-mix(in srgb, var(--card-bg) 82%, transparent);
 		transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 	}
 
@@ -262,14 +265,14 @@ const milestones = versionSteps.map((version) => {
 		width: 45%;
 		height: 100%;
 		transform: skewX(-22deg);
-		background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 16%, transparent), transparent);
+		background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--node-color) 14%, transparent), transparent);
 		pointer-events: none;
 	}
 
 	.growth-node__card:hover {
-		transform: translateY(-3px);
-		border-color: color-mix(in srgb, var(--primary) 45%, var(--line-divider));
-		box-shadow: 0 0.6rem 1.2rem color-mix(in srgb, var(--primary) 12%, transparent);
+		transform: translateY(-2px);
+		border-color: color-mix(in srgb, var(--node-color) 45%, var(--line-divider));
+		box-shadow: 0 0.6rem 1.2rem color-mix(in srgb, var(--node-color) 12%, transparent);
 	}
 
 	.growth-node__card:hover::after { animation: growth-sweep 900ms ease-out; }
@@ -279,31 +282,92 @@ const milestones = versionSteps.map((version) => {
 		to { left: 130%; }
 	}
 
-	.growth-node__top { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; }
-	.growth-node__top strong { font-size: 1.05rem; font-weight: 700; color: var(--primary); }
+	.growth-node__top {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.growth-node__top strong { font-size: 1.05rem; font-weight: 700; color: var(--node-color); }
+	.growth-node__kind {
+		padding: 0.12rem 0.5rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--node-color) 12%, transparent);
+		font-size: 0.7rem;
+		opacity: 0.9;
+	}
 	.growth-node__card time {
 		display: block;
-		margin-top: 0.35rem;
+		margin-top: 0.4rem;
 		font-size: 0.72rem;
-		opacity: 0.68;
+		opacity: 0.66;
 		font-variant-numeric: tabular-nums;
 	}
-	.growth-node__label { display: block; margin-top: 0.5rem; font-size: 0.78rem; opacity: 0.85; }
+	.growth-node__card h3 {
+		margin: 0.45rem 0 0.3rem;
+		font-size: 1rem;
+		font-weight: 650;
+		line-height: 1.45;
+	}
+	.growth-node__summary {
+		margin: 0;
+		font-size: 0.84rem;
+		line-height: 1.7;
+		opacity: 0.82;
+	}
+	.growth-node__details {
+		display: grid;
+		gap: 0.3rem;
+		margin: 0.7rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.growth-node__details li {
+		position: relative;
+		padding-left: 0.95rem;
+		font-size: 0.8rem;
+		line-height: 1.65;
+		opacity: 0.88;
+	}
+	.growth-node__details li::before {
+		content: "";
+		position: absolute;
+		top: 0.62em;
+		left: 0.15rem;
+		width: 0.38rem;
+		height: 0.38rem;
+		border-radius: 50%;
+		background: color-mix(in srgb, var(--node-color) 72%, transparent);
+	}
+	.growth-node__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+		margin-top: 0.8rem;
+	}
+	.growth-node__tags span {
+		padding: 0.12rem 0.45rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 999px;
+		font-size: 0.68rem;
+		opacity: 0.8;
+	}
 
 	.growth-node__badge {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.2rem;
+		margin-left: auto;
 		padding: 0.12rem 0.42rem;
-		border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent);
+		border: 1px dashed color-mix(in srgb, var(--node-color) 50%, transparent);
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--primary) 10%, transparent);
+		background: color-mix(in srgb, var(--node-color) 12%, transparent);
 		font-size: 0.66rem;
 		transform: rotate(-3deg);
 	}
 	.growth-node__badge svg { width: 0.8rem; height: 0.8rem; }
 
-	.growth-board__note { margin-top: 1.8rem; text-align: center; font-size: 0.8rem; opacity: 0.7; }
+	.growth-board__note { margin-top: 1.6rem; text-align: center; font-size: 0.8rem; opacity: 0.7; }
 	.growth-board__note span { color: var(--primary); }
 
 	/* 暗色主题：避免浅色半透明卡片压在亮壁纸上看不清 */
@@ -340,8 +404,9 @@ const milestones = versionSteps.map((version) => {
 
 	@media (max-width: 640px) {
 		.growth-nav { align-items: flex-start; flex-direction: column; gap: 0.3rem; }
-		.growth-track { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0.65rem; }
-		.growth-node__card { padding: 0.7rem; }
+		.growth-track { gap: 0.75rem; padding-left: 1.5rem; }
+		.growth-node__dot { left: -1.36rem; }
+		.growth-node__card { padding: 0.8rem 0.85rem; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {

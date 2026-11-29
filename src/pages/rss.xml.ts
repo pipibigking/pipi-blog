@@ -52,10 +52,12 @@ export async function GET(context: APIContext): Promise<Response> {
 	return rss({
 		title: siteConfig.title,
 		description: siteConfig.subtitle || "No description",
-		site: context.site ?? "https://rainzt.cn",
+		site:
+			context.site ??
+			"https://pipihome-awkward-flyingfish-d8c3geffd15d7.webapps.tcloudbase.com",
 		customData: `<templateTheme>Aemeath</templateTheme>
 		<templateThemeVersion>${pkg.version}</templateThemeVersion>
-		<templateThemeUrl>https://rainzt.cn/</templateThemeUrl>
+		<templateThemeUrl>https://pipihome-awkward-flyingfish-d8c3geffd15d7.webapps.tcloudbase.com/</templateThemeUrl>
 		<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
 		items: feedItems,
 	});

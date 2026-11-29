@@ -13,6 +13,7 @@
 </p>
 
 <p align="center">
+  <a href="https://pipihome-awkward-flyingfish-d8c3geffd15d7.webapps.tcloudbase.com/">在线访问</a> ·
   <a href="https://github.com/pipibigking/pipi-blog">GitHub 仓库</a> ·
   <a href="https://space.bilibili.com/401427222">Bilibili</a> ·
   <a href="https://github.com/pipibigking">pipibigking</a>
@@ -24,7 +25,7 @@
 - **深浅色主题**：亮色 / 暗色 / 跟随系统三种模式，可手动切换，与站点主题完全独立。
 - **静态生成**：Astro 静态输出，秒开、SEO 友好，可部署到任意静态托管平台。
 - **二次元风格**：壁纸轮播、动态背景视频、角色立绘、水波纹与渐变过渡，支持主题色自定义。
-- **丰富页面**：首页、文章、归档、分类、标签、相册、友链、朋友圈、留言板、B 站收藏、Bangumi 追番、工具、打赏、关于、站点统计等。
+- **丰富页面**：首页、文章与分类、标签、站点统计、关于我、博客日志、留言板，以及“我的”里的简历、B 站收藏、番组计划、工具、相册和内容管理；打赏放在导航栏小图标里。
 - **阅读体验**：文章头图 Hero（Aemeath 元信息卡 + 全宽封面；Pure 封面 + 模糊副图 + 元信息 + 简介）、悬浮阅读进度环、文章内嵌视频卡片、LQIP 模糊占位图、图片懒加载、KaTeX 数学公式、Mermaid / PlantUML 图表、代码高亮。
 - **站点统计**：`/analytics/` 页面接入 Umami 公开分享 API，展示真实访客/浏览量、7/30/90 天趋势与热门页面，带本地缓存与刷新按钮。
 - **音乐播放器**：全局背景音乐，支持歌词同步、播放列表与循环模式。
@@ -131,12 +132,18 @@ node_modules/     依赖包，可删除后执行 pnpm install 重建
 corepack pnpm build
 ```
 
-产物在 `dist/`，将其整个目录上传到任意静态托管平台即可（腾讯云 CloudBase、Vercel、Netlify、Cloudflare Pages 等）。
+产物在 `dist/`。当前线上部署在**腾讯云 CloudBase 静态网站托管**，默认域名：
+
+```txt
+https://pipihome-awkward-flyingfish-d8c3geffd15d7.webapps.tcloudbase.com
+```
+
+仓库没有配置 Git 自动部署 webhook，发布时手动把 `dist` 打包上传并解压覆盖即可；记得清掉旧的 `_astro` 目录，避免带 hash 的旧资源残留。也可以部署到 Vercel / Netlify / Cloudflare Pages 等任意静态托管平台。
 
 > **部署前请检查**：
 >
-> 1. `src/config/siteConfig.ts` 的 `site_url` 仍为占位地址 `https://example.com`，需替换为真实域名（会影响 RSS、站点地图、评论路径与分享链接）。
-> 2. `src/config/commentConfig.ts` 的 `Waline.serverURL` 仍为 `https://example.com/waline`，需替换为你的 Waline 后端地址；Waline 后端需单独部署。
+> 1. `src/config/siteConfig.ts` 的 `site_url` 已填为 CloudBase 默认域名，会影响 RSS、站点地图、评论路径与分享链接；换域名时记得同步这里和 `src/pages/rss.xml.ts` 的兜底地址。
+> 2. `src/config/commentConfig.ts` 的 `Waline.serverURL` 仍是占位地址 `https://example.com/waline`。CloudBase 静态托管无法运行 Waline 的 Node 服务，后端需单独部署后再填真实地址。
 > 3. `src/config/analyticsConfig.ts` 已填入 Umami 的 Website ID 与公开分享 ID；若使用自建 Umami，请把 `shareApiBase` / `scriptUrl` 改成你的实例地址。**不要填写管理员 Token**，统计页只读取公开分享数据。
 > 4. 首次部署后建议用无痕窗口打开 `/analytics/` 确认真实数据能正常加载。
 
