@@ -36,9 +36,9 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		tone: "violet",
 	},
 	{
-		date: "2026-11-28",
+		date: "2026-11-12",
 		version: "V3.2.0",
-		displayDate: "2026 年 11 月 28 日",
+		displayDate: "2026 年 11 月 12 日",
 		kind: "内容升级",
 		title: "视频资源、立绘与导航栏的集中打磨",
 		summary:
@@ -53,9 +53,9 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		tone: "gold",
 	},
 	{
-		date: "2026-11-24",
+		date: "2026-10-26",
 		version: "V3.0.0",
-		displayDate: "2026 年 11 月 24 日",
+		displayDate: "2026 年 10 月 26 日",
 		kind: "架构重构",
 		title: "双主题诞生，手机端体验整体重做",
 		summary:
@@ -70,9 +70,9 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		tone: "mint",
 	},
 	{
-		date: "2026-11-23",
+		date: "2026-10-03",
 		version: "V2.0.0",
-		displayDate: "2026 年 11 月 23 日",
+		displayDate: "2026 年 10 月 3 日",
 		kind: "功能补全",
 		title: "内容生态与站内管理能力成型",
 		summary:
@@ -87,9 +87,9 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		tone: "blue",
 	},
 	{
-		date: "2026-11-22",
+		date: "2026-09-18",
 		version: "V1.5.0",
-		displayDate: "2026 年 11 月 22 日",
+		displayDate: "2026 年 9 月 18 日",
 		kind: "个性化",
 		title: "从模板变成“我的”博客",
 		summary:
@@ -104,9 +104,9 @@ export const blogChangelogEntries: BlogChangelogEntry[] = [
 		tone: "violet",
 	},
 	{
-		date: "2026-11-21",
+		date: "2026-09-01",
 		version: "V1.0.0",
-		displayDate: "2026 年 11 月 21 日",
+		displayDate: "2026 年 9 月 1 日",
 		kind: "建站记录",
 		title: "屁屁大王的博客正式开工",
 		summary: "初始化 Astro 项目，搭好文章、配置和静态构建的基本骨架。",

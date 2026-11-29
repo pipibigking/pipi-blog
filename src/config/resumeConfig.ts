@@ -27,9 +27,15 @@ export type ResumeProject = {
 
 export const resumeConfig: {
 	resumePdf: string;
+	resumePreviewPages: string[];
 	projects: ResumeProject[];
 } = {
 	resumePdf: "/assets/files/zhangjun-game-client-resume.pdf",
+	// PDF 预览用的逐页图片（比直接加载 3MB PDF 快得多），按页顺序填写
+	resumePreviewPages: [
+		"/assets/files/resume-pages/resume-1.webp",
+		"/assets/files/resume-pages/resume-2.webp",
+	],
 
 	projects: [
 		{
