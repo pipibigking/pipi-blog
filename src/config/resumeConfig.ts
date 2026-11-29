@@ -29,9 +29,7 @@ export const resumeConfig: {
 	resumePdf: string;
 	projects: ResumeProject[];
 } = {
-	// TODO: 上传自己的 PDF 后取消注释并改成真实路径
-	// resumePdf: "/assets/files/resume.pdf",
-	resumePdf: "",
+	resumePdf: "/assets/files/zhangjun-game-client-resume.pdf",
 
 	projects: [
 		{
