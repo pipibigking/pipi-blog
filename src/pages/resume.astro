@@ -19,10 +19,21 @@ import { url } from "@/utils/url-utils";
 				</div>
 				{
 					resumeConfig.resumePdf ? (
-						<a class="resume-download" href={url(resumeConfig.resumePdf)} download="张俊_游戏客户端简历.pdf">
-							<Icon is:inline name="material-symbols:download-rounded" aria-hidden="true" />
-							下载 PDF 简历
-						</a>
+						<div class="resume-actions">
+							<button
+								type="button"
+								class="resume-download resume-view"
+								data-pdf-url={url(resumeConfig.resumePdf)}
+								aria-label="在线查看 PDF 简历"
+							>
+								<Icon is:inline name="material-symbols:visibility-rounded" aria-hidden="true" />
+								在线查看
+							</button>
+							<a class="resume-download" href={url(resumeConfig.resumePdf)} download="张俊_游戏客户端简历.pdf">
+								<Icon is:inline name="material-symbols:download-rounded" aria-hidden="true" />
+								下载 PDF
+							</a>
+						</div>
 					) : (
 						<span class="resume-download resume-download--placeholder" title="把 PDF 放进 public/assets/files/ 并修改 resumeConfig.ts">
 							<Icon is:inline name="material-symbols:download-rounded" aria-hidden="true" />
@@ -138,6 +149,33 @@ import { url } from "@/utils/url-utils";
 				</article>
 			))}
 		</div>
+
+		{resumeConfig.resumePdf && (
+			<div class="pdf-viewer" data-pdf-viewer aria-hidden="true">
+				<div class="pdf-viewer__backdrop" data-pdf-close></div>
+				<div class="pdf-viewer__panel" role="dialog" aria-modal="true" aria-label="PDF 简历预览">
+					<div class="pdf-viewer__bar">
+						<span>张俊 · 游戏客户端简历</span>
+						<div class="pdf-viewer__tools">
+							<a
+								class="pdf-viewer__tool"
+								href={url(resumeConfig.resumePdf)}
+								target="_blank"
+								rel="noopener noreferrer"
+								title="新标签页打开"
+								aria-label="新标签页打开 PDF"
+							>
+								<Icon is:inline name="material-symbols:open-in-new-rounded" aria-hidden="true" />
+							</a>
+							<button type="button" class="pdf-viewer__tool" data-pdf-close aria-label="关闭预览">
+								<Icon is:inline name="material-symbols:close-rounded" aria-hidden="true" />
+							</button>
+						</div>
+					</div>
+					<iframe class="pdf-viewer__frame" data-pdf-frame title="PDF 简历预览"></iframe>
+				</div>
+			</div>
+		)}
 	</section>
 </MainGridLayout>
 
@@ -192,6 +230,8 @@ import { url } from "@/utils/url-utils";
 	.resume-hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.3; }
 	.resume-hero p { max-width: 38rem; margin-top: 0.6rem; font-size: 0.88rem; line-height: 1.8; opacity: 0.78; }
 
+	.resume-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 0.6rem; }
+
 	.resume-download {
 		display: inline-flex;
 		flex: 0 0 auto;
@@ -208,8 +248,73 @@ import { url } from "@/utils/url-utils";
 	}
 	.resume-download:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); transform: translateY(-2px); }
 	.resume-download svg { width: 1rem; height: 1rem; }
+	.resume-view { cursor: pointer; font-family: inherit; }
+	.resume-view { background: var(--primary); color: #fff; border-color: var(--primary); }
+	.resume-view:hover { background: color-mix(in srgb, var(--primary) 85%, #000); }
 	.resume-download--placeholder { border-style: dashed; opacity: 0.65; cursor: default; }
 	.resume-download--placeholder:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); transform: none; }
+
+	/* PDF 在线预览模态框 */
+	.pdf-viewer {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: clamp(0.5rem, 3vw, 2.5rem);
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 200ms ease, visibility 200ms ease;
+	}
+	.pdf-viewer.is-open { visibility: visible; opacity: 1; }
+	.pdf-viewer__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); }
+	.pdf-viewer__panel {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: min(60rem, 100%);
+		height: min(88vh, 60rem);
+		overflow: hidden;
+		border: 1px solid var(--line-divider);
+		border-radius: 14px;
+		background: var(--card-bg);
+		box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.45);
+		transform: translateY(12px) scale(0.98);
+		transition: transform 240ms ease;
+	}
+	.pdf-viewer.is-open .pdf-viewer__panel { transform: none; }
+	.pdf-viewer__bar {
+		display: flex;
+		flex: 0 0 auto;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.7rem 1rem;
+		border-bottom: 1px solid var(--line-divider);
+		color: var(--text-color);
+		font-size: 0.88rem;
+		font-weight: 600;
+	}
+	.pdf-viewer__tools { display: flex; align-items: center; gap: 0.35rem; }
+	.pdf-viewer__tool {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border: 0;
+		border-radius: 8px;
+		background: transparent;
+		color: var(--text-color);
+		text-decoration: none;
+		cursor: pointer;
+		transition: background-color 180ms ease;
+	}
+	.pdf-viewer__tool:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
+	.pdf-viewer__tool svg { width: 1.15rem; height: 1.15rem; }
+	.pdf-viewer__frame { flex: 1 1 auto; width: 100%; border: 0; background: #fff; }
+
+	:root.dark .pdf-viewer__panel { background-color: var(--card-bg) !important; }
 
 	.resume-tabs {
 		display: flex;
@@ -271,7 +376,6 @@ import { url } from "@/utils/url-utils";
 	}
 
 	.resume-project__video,
-	.resume-project__poster,
 	.resume-project__placeholder {
 		display: block;
 		width: 100%;
@@ -279,8 +383,10 @@ import { url } from "@/utils/url-utils";
 		min-height: 13rem;
 	}
 
+	/* 封面图按原始宽高比完整显示，不裁切、不拉伸 */
+	.resume-project__poster { display: block; width: 100%; }
 	.resume-project__video { object-fit: cover; background: #000; }
-	.resume-project__poster img { width: 100%; height: 100%; min-height: 13rem; object-fit: cover; }
+	.resume-project__poster img { display: block; width: 100%; height: auto; object-fit: contain; }
 	.resume-project__play {
 		position: absolute;
 		right: 0.7rem;
@@ -388,6 +494,9 @@ import { url } from "@/utils/url-utils";
 		color: var(--text-color);
 	}
 
+	/* 暗色下「项目展示」标题用纯白，保证在深浅背景上都清晰 */
+	:root.dark .resume-list-heading h2 { color: #fff; }
+
 	:root.dark .resume-project__media {
 		background: color-mix(in srgb, var(--card-bg) 94%, var(--page-bg));
 	}
@@ -413,13 +522,51 @@ import { url } from "@/utils/url-utils";
 		.resume-project__body { padding: 0 0.25rem 0.25rem; }
 		.resume-project__media,
 		.resume-project__video,
-		.resume-project__poster,
-		.resume-project__poster img,
 		.resume-project__placeholder { min-height: 11rem; }
+		.resume-project__poster img { min-height: 0; }
 		.resume-tabs { gap: 1rem; padding: 0.2rem 0.7rem; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.resume-project { transition: none; }
+		.pdf-viewer, .pdf-viewer__panel { transition: none; }
 	}
 </style>
+
+<script>
+	function initPdfViewer() {
+		const viewer = document.querySelector<HTMLElement>("[data-pdf-viewer]");
+		const openBtn = document.querySelector<HTMLButtonElement>(".resume-view[data-pdf-url]");
+		if (!viewer || !openBtn) return;
+		const frame = viewer.querySelector<HTMLIFrameElement>("[data-pdf-frame]");
+		const pdfUrl = openBtn.dataset.pdfUrl;
+		let loaded = false;
+
+		const open = () => {
+			if (frame && pdfUrl && !loaded) {
+				frame.src = pdfUrl;
+				loaded = true;
+			}
+			viewer.classList.add("is-open");
+			viewer.setAttribute("aria-hidden", "false");
+			document.body.style.overflow = "hidden";
+		};
+		const close = () => {
+			viewer.classList.remove("is-open");
+			viewer.setAttribute("aria-hidden", "true");
+			document.body.style.overflow = "";
+		};
+
+		// onclick 赋值天然幂等，Swup 切页脚本重跑也不会叠加监听
+		openBtn.onclick = open;
+		viewer.querySelectorAll<HTMLElement>("[data-pdf-close]").forEach((node) => {
+			node.onclick = close;
+		});
+		document.onkeydown = (event) => {
+			if (event.key === "Escape" && viewer.classList.contains("is-open")) close();
+		};
+	}
+
+	initPdfViewer();
+	document.addEventListener("swup:page:view", initPdfViewer);
+</script>
