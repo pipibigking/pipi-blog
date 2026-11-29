@@ -2363,6 +2363,12 @@ function disableAnimation() {
 		// 所以这里同时接管 inline 样式、hidden 属性与 MutationObserver。
 		let observedWrapper = null;
 		let styleObserver = null;
+		const wallpaperObserverOptions = {
+			attributes: true,
+			attributeFilter: ["style", "hidden", "class"],
+			childList: true,
+			subtree: false,
+		};
 		const observeWrapper = (wrapper) => {
 			if (!wrapper || observedWrapper === wrapper) return;
 			observedWrapper = wrapper;
@@ -2371,12 +2377,7 @@ function disableAnimation() {
 				// 其它脚本一旦改写壁纸容器，立刻按当前路由重新收敛
 				if (!isHomePage()) applyHomeState();
 			});
-			styleObserver.observe(wrapper, {
-				attributes: true,
-				attributeFilter: ["style", "hidden", "class"],
-				childList: true,
-				subtree: false,
-			});
+			styleObserver.observe(wrapper, wallpaperObserverOptions);
 		};
 
 		const applyHomeState = () => {
@@ -2386,31 +2387,39 @@ function disableAnimation() {
 			if (!wrapper) return;
 			observeWrapper(wrapper);
 
-			if (home) {
-				// 首页样式本来就不写 display；清掉守卫在非首页写入的锁定值即可
-				if (wrapper.style.getPropertyValue("display")) wrapper.style.removeProperty("display");
-				if (wrapper.style.getPropertyValue("visibility")) wrapper.style.removeProperty("visibility");
-				wrapper.removeAttribute("hidden");
-				wrapper.removeAttribute("aria-hidden");
-				wrapper.removeAttribute("inert");
-				return;
-			}
-
-			const forceStyle = (prop, value) => {
-				if (
-					wrapper.style.getPropertyValue(prop) !== value ||
-					wrapper.style.getPropertyPriority(prop) !== "important"
-				) {
-					wrapper.style.setProperty(prop, value, "important");
+			// 守卫自身会改 wrapper 的 style/class/hidden 并移除装饰节点，这些都是
+			// 上面 observer 的监听范围。MutationObserver 回调是异步微任务，单纯用
+			// 同步标志拦不住；必须在改动期间断开观察，结束后再接上。
+			styleObserver?.disconnect();
+			try {
+				if (home) {
+					// 首页样式本来就不写 display；清掉守卫在非首页写入的锁定值即可
+					if (wrapper.style.getPropertyValue("display")) wrapper.style.removeProperty("display");
+					if (wrapper.style.getPropertyValue("visibility")) wrapper.style.removeProperty("visibility");
+					wrapper.removeAttribute("hidden");
+					wrapper.removeAttribute("aria-hidden");
+					wrapper.removeAttribute("inert");
+					return;
 				}
-			};
-			wrapper.classList.add("non-home-wallpaper-hidden");
-			forceStyle("display", "none");
-			forceStyle("visibility", "hidden");
-			if (!wrapper.hasAttribute("hidden")) wrapper.setAttribute("hidden", "");
-			if (wrapper.getAttribute("aria-hidden") !== "true") wrapper.setAttribute("aria-hidden", "true");
-			if (!wrapper.hasAttribute("inert")) wrapper.setAttribute("inert", "");
-			wrapper.querySelectorAll(".home-wallpaper-decor").forEach((node) => node.remove());
+
+				const forceStyle = (prop, value) => {
+					if (
+						wrapper.style.getPropertyValue(prop) !== value ||
+						wrapper.style.getPropertyPriority(prop) !== "important"
+					) {
+						wrapper.style.setProperty(prop, value, "important");
+					}
+				};
+				wrapper.classList.add("non-home-wallpaper-hidden");
+				forceStyle("display", "none");
+				forceStyle("visibility", "hidden");
+				if (!wrapper.hasAttribute("hidden")) wrapper.setAttribute("hidden", "");
+				if (wrapper.getAttribute("aria-hidden") !== "true") wrapper.setAttribute("aria-hidden", "true");
+				if (!wrapper.hasAttribute("inert")) wrapper.setAttribute("inert", "");
+				wrapper.querySelectorAll(".home-wallpaper-decor").forEach((node) => node.remove());
+			} finally {
+				styleObserver?.observe(wrapper, wallpaperObserverOptions);
+			}
 		};
 
 		const sync = () => {
