@@ -385,8 +385,10 @@ const hasMultipleImages =
 	isOverlayMode ? 'wallpaper-overlay' : '',
 	isFullscreenMode ? 'wallpaper-fullscreen' : '',
 	isHomePageCheck && (isFullscreenMode || isWallpaperSwitchable) ? 'homepage-fullscreen-decor' : '',
-]} style={
-	isOverlayMode
+]} hidden={!isHomePageCheck} style={
+	!isHomePageCheck
+		? "display:none !important; visibility:hidden !important;"
+		: isOverlayMode
 		? `${wallpaperOverlayVars} ${wallpaperFallbackStyle}`
 		: isFullscreenMode
 			? `${wallpaperOverlayVars} ${wallpaperFallbackStyle}`
@@ -1174,8 +1176,12 @@ const hasMultipleImages =
 
   /* 壁纸只在首页展示：内页直接移出渲染，避免重复的全屏背景与内容重叠。
      服务端类名负责首屏，切页同步由 Layout.astro 的壁纸守卫脚本完成。 */
-  #wallpaper-wrapper.non-home-wallpaper-hidden {
+  #wallpaper-wrapper.non-home-wallpaper-hidden,
+  html[data-home-page="false"] #wallpaper-wrapper,
+  html[data-home-page="false"] .home-wallpaper-decor {
     display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 
   /* Page-title content may extend below the banner, but animated waves must

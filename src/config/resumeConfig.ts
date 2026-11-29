@@ -19,6 +19,9 @@ export type ResumeProject = {
 	poster?: string;
 	link?: string;
 	linkLabel?: string;
+	// 可选的第二入口（如 GitHub 源码），与主链接并排展示
+	sourceLink?: string;
+	sourceLinkLabel?: string;
 	featured?: boolean;
 };
 
@@ -46,6 +49,25 @@ export const resumeConfig: {
 			// poster: "/assets/images/projects/blog-cover.webp",
 			link: "/posts/build-rainzt-blog/",
 			linkLabel: "查看建站记录",
+			featured: true,
+		},
+		{
+			title: "洛克王国异色精灵展示平台",
+			year: "2026",
+			category: "全栈 / 数据展示",
+			description:
+				"基于 Vue 3 + TypeScript + FastAPI + SQLite 的异色精灵图鉴与后台管理平台，收录 246 只异色精灵及首领化形态，数据同步自洛克王国 BWIKI。",
+			highlights: [
+				"前台支持分组 / 赛季 / 类型 / 属性多维叠加筛选、关键词搜索与多维度排序，并提供 1024×1024 高清立绘详情弹窗。",
+				"后台实现精灵增删改查与拖拽排序、批量上下架、公告与留言管理、管理员账号及审计日志，配套 JWT 登录鉴权与路由守卫。",
+				"集成留言板、滚动公告、粒子背景与可拖动棱镜球等交互；提供一键启动与部署脚本，支持前后端一体化托管。",
+			],
+			tags: ["Vue 3", "TypeScript", "FastAPI", "SQLite", "Tailwind CSS", "Vite"],
+			poster: "/assets/images/projects/luoke-yise-platform.webp",
+			link: "https://pipiyise.traesite.cn/",
+			linkLabel: "在线体验",
+			sourceLink: "https://github.com/pipibigking/luokewangguo-quanzhan",
+			sourceLinkLabel: "GitHub 源码",
 			featured: true,
 		},
 		{

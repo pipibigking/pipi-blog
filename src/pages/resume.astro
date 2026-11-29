@@ -118,11 +118,21 @@ import { url } from "@/utils/url-utils";
 							{project.tags.map((tag) => <span>{tag}</span>)}
 						</div>
 
-						{project.link && (
-							<a class="resume-project__link" href={url(project.link)}>
-								{project.linkLabel || "查看项目"}
-								<Icon is:inline name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
-							</a>
+						{(project.link || project.sourceLink) && (
+							<div class="resume-project__links">
+								{project.link && (
+									<a class="resume-project__link" href={url(project.link)} target={project.link.startsWith("http") ? "_blank" : undefined} rel={project.link.startsWith("http") ? "noopener noreferrer" : undefined}>
+										{project.linkLabel || "查看项目"}
+										<Icon is:inline name="material-symbols:arrow-forward-rounded" aria-hidden="true" />
+									</a>
+								)}
+								{project.sourceLink && (
+									<a class="resume-project__link" href={url(project.sourceLink)} target="_blank" rel="noopener noreferrer">
+										{project.sourceLinkLabel || "源码"}
+										<Icon is:inline name="material-symbols:code-rounded" aria-hidden="true" />
+									</a>
+								)}
+							</div>
 						)}
 					</div>
 				</article>
@@ -351,6 +361,11 @@ import { url } from "@/utils/url-utils";
 		opacity: 0.85;
 	}
 
+	.resume-project__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.1rem;
+	}
 	.resume-project__link {
 		display: inline-flex;
 		align-items: center;

@@ -190,6 +190,18 @@ const avatarUrl =
 		</nav>
 
 		<div class="pure-actions">
+			<button
+				type="button"
+				class="pure-icon-btn pure-music-btn"
+				id="pure-music-switch"
+				data-playing="false"
+				aria-label="开启背景音乐"
+				aria-pressed="false"
+				title="开启背景音乐"
+			>
+				<Icon is:inline name="material-symbols:music-note-rounded" class="pure-music-icon-on" />
+				<Icon is:inline name="material-symbols:music-off-rounded" class="pure-music-icon-off" />
+			</button>
 			<a
 				class="pure-icon-btn pure-search-btn"
 				href={url("/search/")}
@@ -298,6 +310,43 @@ const avatarUrl =
 		if (toggle) {
 			toggle.onclick = () => {
 				setOpen(root.dataset.drawer !== "open");
+			};
+		}
+
+		// ------------------------------------------------------------------
+		// BGM 开关：简洁模式隐藏了侧栏音乐面板，这里直接接管全局 MusicManager，
+		// 让简洁模式下也能一键关闭/开启背景音乐。
+		// ------------------------------------------------------------------
+		const musicBtn = root.querySelector("#pure-music-switch");
+		if (musicBtn) {
+			const syncMusicState = (playing) => {
+				const on = !!playing;
+				musicBtn.dataset.playing = on ? "true" : "false";
+				musicBtn.setAttribute("aria-pressed", String(on));
+				const label = on ? "关闭背景音乐" : "开启背景音乐";
+				musicBtn.setAttribute("aria-label", label);
+				musicBtn.title = label;
+			};
+			const readMusicState = () => {
+				try {
+					const state = window.__fireflyMusic?.getState?.();
+					if (state) syncMusicState(state.isPlaying);
+				} catch (_) {
+					/* 音乐管理器尚未就绪时保持默认关闭态 */
+				}
+			};
+			readMusicState();
+			window.addEventListener("load", readMusicState, { once: true });
+			window.addEventListener("fm:play-state", (event) => {
+				syncMusicState(event?.detail?.isPlaying);
+			});
+			musicBtn.onclick = () => {
+				const api = window.__fireflyMusic;
+				if (!api) return;
+				api.togglePlay();
+				// 暂停是同步 emit，播放要等 audio.play() resolve；事件会再做一次最终同步
+				const state = api.getState?.();
+				if (state) syncMusicState(state.isPlaying);
 			};
 		}
 

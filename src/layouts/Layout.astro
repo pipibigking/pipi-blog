@@ -115,7 +115,7 @@ const canonicalUrl = new URL(
 ---
 
 <!doctype html>
-<html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode}>
+<html lang={siteLang} class="bg-(--page-bg) text-[14px] md:text-[16px]" data-wallpaper-mode={backgroundWallpaper.mode} data-home-page={isHomePageCheck ? "true" : "false"}>
   <head>
     <meta charset="UTF-8" />
     {analyticsConfig?.googleAnalyticsId && (
@@ -2358,6 +2358,61 @@ function disableAnimation() {
 			return homePaths.has(path);
 		};
 
+		// 首页壁纸只允许存在于首页：非首页时把装饰节点从 DOM 中摘除，并锁死容器。
+		// 仅靠 CSS class 不够——壁纸脚本会写 inline display:block!important，
+		// 所以这里同时接管 inline 样式、hidden 属性与 MutationObserver。
+		let observedWrapper = null;
+		let styleObserver = null;
+		const observeWrapper = (wrapper) => {
+			if (!wrapper || observedWrapper === wrapper) return;
+			observedWrapper = wrapper;
+			styleObserver?.disconnect();
+			styleObserver = new MutationObserver(() => {
+				// 其它脚本一旦改写壁纸容器，立刻按当前路由重新收敛
+				if (!isHomePage()) applyHomeState();
+			});
+			styleObserver.observe(wrapper, {
+				attributes: true,
+				attributeFilter: ["style", "hidden", "class"],
+				childList: true,
+				subtree: false,
+			});
+		};
+
+		const applyHomeState = () => {
+			const home = isHomePage();
+			document.documentElement.setAttribute("data-home-page", home ? "true" : "false");
+			const wrapper = document.getElementById("wallpaper-wrapper");
+			if (!wrapper) return;
+			observeWrapper(wrapper);
+
+			if (home) {
+				// 首页样式本来就不写 display；清掉守卫在非首页写入的锁定值即可
+				if (wrapper.style.getPropertyValue("display")) wrapper.style.removeProperty("display");
+				if (wrapper.style.getPropertyValue("visibility")) wrapper.style.removeProperty("visibility");
+				wrapper.removeAttribute("hidden");
+				wrapper.removeAttribute("aria-hidden");
+				wrapper.removeAttribute("inert");
+				return;
+			}
+
+			const forceStyle = (prop, value) => {
+				if (
+					wrapper.style.getPropertyValue(prop) !== value ||
+					wrapper.style.getPropertyPriority(prop) !== "important"
+				) {
+					wrapper.style.setProperty(prop, value, "important");
+				}
+			};
+			wrapper.classList.add("non-home-wallpaper-hidden");
+			forceStyle("display", "none");
+			forceStyle("visibility", "hidden");
+			if (!wrapper.hasAttribute("hidden")) wrapper.setAttribute("hidden", "");
+			if (wrapper.getAttribute("aria-hidden") !== "true") wrapper.setAttribute("aria-hidden", "true");
+			if (!wrapper.hasAttribute("inert")) wrapper.setAttribute("inert", "");
+			wrapper.querySelectorAll(".home-wallpaper-decor").forEach((node) => node.remove());
+		};
+
 		const sync = () => {
 			const home = isHomePage();
 			const pure = document.documentElement.getAttribute("data-site-theme") === "pure";
@@ -2365,11 +2420,12 @@ function disableAnimation() {
 			const wrapper = document.getElementById("wallpaper-wrapper");
 			const main = document.querySelector(".w-full.z-30.pointer-events-none");
 
+			// 必须在其它同步逻辑之前锁定壁纸可见性
+			applyHomeState();
+
 			if (wrapper) {
 				wrapper.classList.toggle("non-home-wallpaper-hidden", !home);
 				wrapper.classList.toggle("homepage-fullscreen-decor", home && mode === "fullscreen");
-				if (home) wrapper.style.removeProperty("display");
-				else wrapper.style.setProperty("display", "none", "important");
 			}
 
 			if (!main) return;

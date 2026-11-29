@@ -750,13 +750,13 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 .home-wallpaper-sticker--qiu {
 	--home-wallpaper-sticker-delay: 1080ms;
 	--home-wallpaper-sticker-rotation: -2deg;
-	width: min(160px, 8.5vw, 18vh);
+	width: min(136px, 7.2vw, 15vh);
 	transform: rotate(var(--home-wallpaper-sticker-rotation));
 }
 .home-wallpaper-sticker--maqima {
 	--home-wallpaper-sticker-delay: 1100ms;
 	--home-wallpaper-sticker-rotation: 2deg;
-	width: min(160px, 8.5vw, 18vh);
+	width: min(136px, 7.2vw, 15vh);
 	transform: rotate(var(--home-wallpaper-sticker-rotation));
 }
 .home-wallpaper-sticker--dianci {
@@ -794,7 +794,7 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 .home-wallpaper-sticker--leisei {
 	--home-wallpaper-sticker-delay: 1120ms;
 	--home-wallpaper-sticker-rotation: -2deg;
-	width: min(190px, 10vw, 21vh);
+	width: min(155px, 8vw, 17vh);
 	transform: rotate(var(--home-wallpaper-sticker-rotation));
 }
 
