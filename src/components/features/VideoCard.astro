@@ -20,10 +20,10 @@ const { src, poster = "", title = "" } = Astro.props;
 const uid = `video-card-${Math.random().toString(36).slice(2, 9)}`;
 ---
 
-<figure id={uid} class="video-card group relative my-6 overflow-hidden rounded-xl border border-(--line-divider) bg-black/5">
+<figure id={uid} class="video-card group relative my-5 md:my-6 overflow-hidden rounded-xl border border-(--line-divider) bg-black/5">
 	<div class="video-card-stage relative w-full overflow-hidden bg-black">
 		<video
-			class="video-card-media absolute inset-0 h-full w-full object-contain"
+			class="video-card-media absolute inset-0 !h-full !w-full object-contain"
 			preload="metadata"
 			playsinline
 			webkit-playsinline
@@ -57,9 +57,23 @@ const uid = `video-card-${Math.random().toString(36).slice(2, 9)}`;
 </figure>
 
 <style>
-	/* 默认 16:9 兜底；元数据加载后 JS 按视频真实比例覆盖，保证任何比例完整显示 */
+	/* 屏蔽 prose 默认 video/img 布局干扰，容器与画面严格贴合，
+       避免手机端画面高度塌陷出现上下黑边、显示不全 */
 	.video-card-stage {
 		aspect-ratio: 16 / 9;
+		width: 100%;
+	}
+	.video-card-media,
+	.video-card-poster {
+		position: absolute !important;
+		inset: 0 !important;
+		width: 100% !important;
+		height: 100% !important;
+		object-fit: contain !important;
+	}
+	/* 手机端把视频整体上移，减少上方留白 */
+	@media (max-width: 767px) {
+		.video-card { margin-top: 0.5rem !important; }
 	}
 	.video-card-play-btn {
 		box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
@@ -96,10 +110,14 @@ const uid = `video-card-${Math.random().toString(36).slice(2, 9)}`;
 				stage.style.maxWidth = "100%";
 				stage.style.margin = "0 auto";
 				stage.style.width = "min(100%, calc(72vh * " + ratio.toFixed(4) + "))";
-			} else if (ratio > 2.2) {
-				stage.style.maxHeight = "48vh";
-			}
-		};
+		} else if (ratio > 2.2) {
+			// 超宽片：同时按视口高度反算宽度并居中，避免 100% 宽度下出现上下黑边
+			stage.style.maxHeight = "48vh";
+			stage.style.maxWidth = "100%";
+			stage.style.margin = "0 auto";
+			stage.style.width = "min(100%, calc(48vh * " + ratio.toFixed(4) + "))";
+		}
+	};
 		if (video) {
 			if (video.videoWidth && video.videoHeight) {
 				fitStage(video.videoWidth, video.videoHeight);

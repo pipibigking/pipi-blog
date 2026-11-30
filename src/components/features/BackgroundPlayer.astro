@@ -33,8 +33,8 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 				class="absolute inset-0 z-15 overflow-hidden pointer-events-none transition-opacity duration-500 ease-in-out opacity-0"
 			>
 				<!-- 双层 video 交叉淡入，切换时不会闪白 -->
-				<video id="bg-player-video-a" preload="auto" playsinline muted class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
-				<video id="bg-player-video-b" preload="auto" playsinline muted class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
+				<video id="bg-player-video-a" preload="auto" playsinline class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
+				<video id="bg-player-video-b" preload="auto" playsinline class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
 			</div>
 
 			<!-- 左右切换按钮：常驻在视频层左右两侧 -->
@@ -98,9 +98,10 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 		if (!videoA || !videoB) return;
 
 		var CYCLE_KEY = "rainzt.bg-player.cycle-mode.v1";
-		var SOUND_KEY = "rainzt.bg-player.sound.v1";
+		// v2：默认有声，用户此前存下的 off 不再生效（老键 v1 作废）
+		var SOUND_KEY = "rainzt.bg-player.sound.v2";
 		var isPlaying = false;
-		var isMuted = true;
+		var isMuted = false;
 		var currentIndex = 0;
 		var activeVideo = videoA;
 		var idleVideo = videoB;
@@ -113,7 +114,7 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 		try {
 			var stored = localStorage.getItem(CYCLE_KEY);
 			if (stored === "loop" || stored === "next") currentCycle = stored;
-			// 声音偏好：默认静音（与原行为一致），用户可在设置面板开启
+			// 声音偏好：默认有声，用户可在设置面板关闭
 			var storedSound = localStorage.getItem(SOUND_KEY);
 			if (storedSound === "on" || storedSound === "off") isMuted = storedSound === "off";
 		} catch (e) {}

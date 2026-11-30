@@ -150,6 +150,19 @@ const managerConfigStr = JSON.stringify({
     else if (config.playMode === 'one') state.playMode = 1;
     else state.playMode = 0;
 
+    // 用户是否主动关闭过音乐：一旦关闭，整站后续访问 / 换页都不再自动播放，
+    // 直到用户自己再次点开。避免“关掉后切一页音乐又自己响起来”。
+    var USER_CLOSED_KEY = 'music-player-user-closed.v1';
+    function userClosedMusic() {
+        try { return localStorage.getItem(USER_CLOSED_KEY) === '1'; } catch (e) { return false; }
+    }
+    function setUserClosedMusic(closed) {
+        try {
+            if (closed) localStorage.setItem(USER_CLOSED_KEY, '1');
+            else localStorage.removeItem(USER_CLOSED_KEY);
+        } catch (e) {}
+    }
+
     // ── Event helpers ────────────────────────────────────────
     function emit(name, detail) {
         window.dispatchEvent(new CustomEvent(name, { detail: detail || {} }));
@@ -284,16 +297,25 @@ const managerConfigStr = JSON.stringify({
     // Some browsers refuse autoplay with sound until a user gesture occurs.
     // Listen once for the first interaction and start the pending track.
     var autoplayFallbackBound = false;
+    var removeAutoplayFallback = function () {};
     function scheduleAutoplayFallback() {
+        // 用户主动关闭过音乐，就不再挂首次交互补偿
+        if (userClosedMusic()) return;
         if (autoplayFallbackBound) return;
         autoplayFallbackBound = true;
         var tryStart = function () {
             document.removeEventListener('pointerdown', tryStart, true);
             document.removeEventListener('keydown', tryStart, true);
             document.removeEventListener('touchstart', tryStart, true);
+            if (userClosedMusic()) return;
             if (state.initialized && !state.isPlaying && audio.src && state.playlist.length) {
                 togglePlay();
             }
+        };
+        removeAutoplayFallback = function () {
+            document.removeEventListener('pointerdown', tryStart, true);
+            document.removeEventListener('keydown', tryStart, true);
+            document.removeEventListener('touchstart', tryStart, true);
         };
         document.addEventListener('pointerdown', tryStart, true);
         document.addEventListener('keydown', tryStart, true);
@@ -307,11 +329,16 @@ const managerConfigStr = JSON.stringify({
             audio.pause();
             setLoading(false);
             state.isPlaying = false;
+            // 用户主动关闭：记住意图、解绑自动播放补偿，之后换页不再复活
+            setUserClosedMusic(true);
+            removeAutoplayFallback();
             emitPlayState();
             return;
         }
 
         if (audio.paused) {
+            // 用户主动点开：清除关闭意图
+            setUserClosedMusic(false);
             var ver = ++loadVersion;
             setLoading(true);
             audio.play().then(function () {
@@ -331,6 +358,8 @@ const managerConfigStr = JSON.stringify({
             audio.pause();
             setLoading(false);
             state.isPlaying = false;
+            setUserClosedMusic(true);
+            removeAutoplayFallback();
             emitPlayState();
         }
     }
@@ -493,7 +522,8 @@ const managerConfigStr = JSON.stringify({
                     isMuted: state.isMuted
                 });
 
-                loadTrack(startIndex, config.autoplay === true);
+                // 用户此前主动关闭过音乐则不再自动播放
+                loadTrack(startIndex, config.autoplay === true && !userClosedMusic());
             } else {
                 state.initialized = true;
                 emit('fm:init', {
