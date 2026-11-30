@@ -911,13 +911,14 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 		width: clamp(44px, 14vw, 64px);
 	}
 
-	/* 滚动箭头移到两行立绘之间的空隙（约 72%Y），不再被第二行立绘盖住。
+	/* 滚动箭头移到两行立绘之间的空隙（约 75%Y），不再被立绘盖住。
+	 * 立绘下移后第一行 63%~70%、第二行 79%~86%，箭头落在中间空档。
 	 * 加 body 提升特异性：main.css 中同选择器规则后加载，会覆盖普通写法。 */
 	html[data-wallpaper-mode="fullscreen"]
 		body
 		#wallpaper-wrapper.wallpaper-fullscreen
 		.scroll-down-indicator {
-		bottom: 22% !important;
+		bottom: 25% !important;
 	}
 
 }

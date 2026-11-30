@@ -98,7 +98,8 @@ html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
 /* ---------- 品牌 ---------- */
 #pure-navbar .pure-brand {
 	display: inline-flex;
-	flex: 0 0 auto;
+	flex: 0 1 auto;
+	min-width: 0;
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.3rem 0.55rem 0.3rem 0.2rem;
@@ -117,6 +118,13 @@ html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
 #pure-navbar .pure-brand:hover {
 	color: var(--primary);
 	background: color-mix(in oklab, var(--primary) 7%, transparent);
+}
+
+#pure-navbar .pure-brand__text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 #pure-navbar .pure-brand__avatar {

@@ -235,10 +235,11 @@ const mobileStickerKeys = [
 	(() => {
 		// 手机端立绘：14 个角色整齐排成两行，全部落在卡片下方的底部空余区。
 		// 不再随机散落到视频画面上——用户要求「底部空余区域整齐排布」。
-		// 布局参考（390×844 实测）：媒体带 8%~33%Y（不放立绘）、卡片 36%~56%Y、
-		// 两行立绘 58%~80%Y、滚动箭头约 69%Y（夹在两行之间）、底部翻页 >88%Y。
-		// 箭头位置由 home-wallpaper-decor.css 手机端覆盖为 bottom:22%（≈72%Y）。
-		// 第一行放人形角色 7 个，第二行 5 个，
+		// 布局参考（390×844 实测）：媒体带 8%~33%Y（不放立绘）、卡片 36%~58%Y、
+		// 两行立绘 63%~86%Y（整体下移，避免压住卡片底部的「留言板/关于」）、
+		// 滚动箭头约 75%Y（夹在两行之间）、底部翻页 >88%Y。
+		// 箭头位置由 home-wallpaper-decor.css 手机端覆盖为 bottom:25%（≈75%Y）。
+		// 两行各放 7 个角色，
 		// 每行水平等距居中对齐（格子中心 = 立绘中心，左右各留 4% 边距）。
 		const mobileStickerRows = [
 			[
@@ -260,7 +261,7 @@ const mobileStickerKeys = [
 				"dianci",
 			],
 		];
-		const mobileRowTops = [58, 74]; // 每行顶部（相对 wrapper 高度的百分比）
+		const mobileRowTops = [63, 79]; // 每行顶部（相对 wrapper 高度的百分比）：下移 5% 避开资料卡，吃掉下方空白
 
 		const arrangeMobileStickers = (decor) => {
 			if (!window.matchMedia("(max-width: 767px)").matches) return;
