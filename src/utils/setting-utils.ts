@@ -931,10 +931,21 @@ export function getStoredWallpaperMode(): WALLPAPER_MODE {
 		return backgroundWallpaper.mode;
 	}
 
-	return (
-		(localStorage.getItem("wallpaperMode") as WALLPAPER_MODE) ||
-		backgroundWallpaper.mode
-	);
+	const stored = localStorage.getItem("wallpaperMode") as WALLPAPER_MODE | null;
+	const raw = stored || backgroundWallpaper.mode;
+
+	// 壁纸效果已精简为「全屏」与「透明」两种。历史遗留的 banner / none
+	// 统一迁移到 fullscreen，避免老访客看到已经下线的布局。
+	if (raw === WALLPAPER_BANNER || raw === WALLPAPER_NONE) {
+		try {
+			localStorage.setItem("wallpaperMode", WALLPAPER_FULLSCREEN);
+		} catch {
+			// 隐私模式下写入失败时仅在本次会话生效
+		}
+		return WALLPAPER_FULLSCREEN;
+	}
+
+	return raw;
 }
 
 export function getStoredSelectedWallpaperIndex(): number | null {

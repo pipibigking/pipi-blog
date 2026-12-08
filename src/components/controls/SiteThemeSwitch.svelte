@@ -126,29 +126,27 @@ onMount(() => {
 		/>
 	</button>
 	<div
-		class="absolute transition float-panel top-11 -right-2 pt-5 z-50 {open
+		class="absolute float-panel ui-menu-anchor {open
 			? ''
 			: 'float-panel-closed'}"
 		role="menu"
 		aria-label="站点主题选项"
 	>
-		<DropdownPanel>
+		<DropdownPanel title="站点主题" icon="material-symbols:layers-outline-rounded">
 			<DropdownItem
 				role="menuitem"
 				isActive={current === "aemeath"}
-				isLast={false}
+				icon="material-symbols:wallpaper-rounded"
 				onclick={() => switchSiteTheme("aemeath")}
 			>
-				<Icon icon="material-symbols:wallpaper-rounded" class="text-[1.25rem] mr-3" />
 				壁纸主题
 			</DropdownItem>
 			<DropdownItem
 				role="menuitem"
 				isActive={current === "pure"}
-				isLast={true}
+				icon="material-symbols:auto-awesome-outline-rounded"
 				onclick={() => switchSiteTheme("pure")}
 			>
-				<Icon icon="material-symbols:auto-awesome-outline-rounded" class="text-[1.25rem] mr-3" />
 				简洁阅读
 			</DropdownItem>
 		</DropdownPanel>

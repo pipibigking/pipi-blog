@@ -30,7 +30,7 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 	// 站点统计：从「关于」拆出，紧跟在「文章」之后
 	links.push(LinkPresets.Analytics);
 
-	// 关于我：从「关于」拆出，放在「我的」之前
+	// 关于我：已提到「我的」之前，作为了解本人的唯一入口
 	links.push(LinkPresets.About);
 
 	// 博客更新日志
@@ -45,8 +45,10 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		url: "#",
 		icon: "material-symbols:person",
 		children: [
-			// 简历
-			LinkPresets.Resume,
+			// 「我的简历」已移除：简历内容已经整合进「关于我」，
+			// 入口只留一个，避免 HR / 面试官在两个页面之间来回找。
+			// 页面本身保留，直接访问 /resume/ 仍然可用。
+			// LinkPresets.Resume,
 
 			// 追番
 			LinkPresets.Anime,
@@ -60,8 +62,10 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 			// 相册
 			LinkPresets.Gallery,
 
-			// 内容管理（密码保护）
-			LinkPresets.Admin,
+			// 「内容管理」已从导航移除：它是密码保护的自用后台，
+			// 对访客 / HR 没有任何信息价值，摆在「我的」里只会让人
+			// 点进去撞一堵密码墙。页面本身保留，直接访问 /admin/ 仍可用。
+			// LinkPresets.Admin,
 		],
 	});
 

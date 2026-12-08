@@ -3,43 +3,109 @@ import { Icon } from "astro-icon/components";
 import { resumeConfig } from "@/config/resumeConfig";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 import { url } from "@/utils/url-utils";
+
+const { profile, metrics, sections, skills, projects } = resumeConfig;
+const pageCount = resumeConfig.resumePreviewPages.length;
+
+const contactItems = [
+	{ icon: "material-symbols:call", label: "电话", value: profile.phone, href: `tel:${profile.phone.replace(/-/g, "")}` },
+	{ icon: "fa7-solid:envelope", label: "邮箱", value: profile.email, href: `mailto:${profile.email}` },
+	{ icon: "fa7-brands:weixin", label: "微信", value: profile.wechat, copy: profile.wechat },
+	{ icon: "material-symbols:location-on-rounded", label: "城市", value: profile.city },
+];
 ---
 
-<MainGridLayout title="我的简历" description="屁屁大王的个人简历与项目作品集">
+<MainGridLayout title="我的简历" description={`${profile.name} · ${profile.role} · 个人简历与项目作品集`}>
 	<section class="resume-page" aria-labelledby="resume-title">
+		<!-- ================= 抬头 ================= -->
 		<header class="resume-hero card-base">
+			<div class="resume-hero__glow" aria-hidden="true"></div>
+
 			<div class="resume-kicker">
 				<Icon is:inline name="material-symbols:description-rounded" aria-hidden="true" />
 				<span>RESUME / PORTFOLIO</span>
+				<span class="resume-kicker__badge">{profile.graduation}</span>
 			</div>
+
 			<div class="resume-hero__main">
-				<div>
-					<h1 id="resume-title">我的简历</h1>
-					<p>把做过的项目、写过的代码和想说的话，放进这一页。左侧是作品本身，右侧是它背后的故事。</p>
+				<div class="resume-hero__identity">
+					<h1 id="resume-title">
+						{profile.name}
+						<span class="resume-hero__nick">{profile.nickname}</span>
+					</h1>
+					<p class="resume-hero__role">
+						<Icon is:inline name="material-symbols:target" aria-hidden="true" />
+						<span>求职意向 · {profile.role}</span>
+					</p>
+					<p class="resume-hero__tagline">{profile.tagline}</p>
+
+					<div class="resume-hero__edu">
+						<Icon is:inline name="material-symbols:school-rounded" aria-hidden="true" />
+						<span>{profile.school} · {profile.major} · {profile.degree}</span>
+						<i aria-hidden="true"></i>
+						<span>{profile.period}</span>
+					</div>
 				</div>
-				{
-					resumeConfig.resumePdf ? (
-						<div class="resume-actions">
-							<button
-								type="button"
-								class="resume-download resume-view"
-								aria-label="在线查看 PDF 简历"
-							>
-								<Icon is:inline name="material-symbols:visibility-rounded" aria-hidden="true" />
-								在线查看
+
+				<div class="resume-actions">
+					{resumeConfig.resumePdf ? (
+						<>
+							<button type="button" class="resume-btn resume-btn--primary" data-pdf-open aria-label="全屏查看简历">
+								<Icon is:inline name="material-symbols:fullscreen-rounded" aria-hidden="true" />
+								<span>全屏查看简历</span>
 							</button>
-							<a class="resume-download" href={url(resumeConfig.resumePdf)} download="张俊_游戏客户端简历.pdf">
+							<a class="resume-btn" href={url(resumeConfig.resumePdf)} download={`${profile.name}_游戏客户端简历.pdf`}>
 								<Icon is:inline name="material-symbols:download-rounded" aria-hidden="true" />
-								下载 PDF
+								<span>下载 PDF</span>
 							</a>
-						</div>
+						</>
 					) : (
-						<span class="resume-download resume-download--placeholder" title="把 PDF 放进 public/assets/files/ 并修改 resumeConfig.ts">
-							<Icon is:inline name="material-symbols:download-rounded" aria-hidden="true" />
-							PDF 简历准备中
-						</span>
-					)
-				}
+						<span class="resume-btn resume-btn--placeholder">PDF 简历准备中</span>
+					)}
+					<a class="resume-btn" href={`mailto:${profile.email}`}>
+						<Icon is:inline name="material-symbols:mail-outline-rounded" aria-hidden="true" />
+						<span>联系我</span>
+					</a>
+				</div>
+			</div>
+
+			<!-- 联系方式 -->
+			<ul class="resume-contacts" aria-label="联系方式">
+				{contactItems.map((item) => (
+					<li>
+						{item.href ? (
+							<a href={item.href}>
+								<Icon is:inline name={item.icon} aria-hidden="true" />
+								<span class="resume-contacts__label">{item.label}</span>
+								<span class="resume-contacts__value">{item.value}</span>
+							</a>
+						) : item.copy ? (
+							<button type="button" data-copy={item.copy}>
+								<Icon is:inline name={item.icon} aria-hidden="true" />
+								<span class="resume-contacts__label">{item.label}</span>
+								<span class="resume-contacts__value">{item.value}</span>
+								<Icon is:inline name="material-symbols:content-copy-rounded" class="resume-contacts__copy" aria-hidden="true" />
+							</button>
+						) : (
+							<span>
+								<Icon is:inline name={item.icon} aria-hidden="true" />
+								<span class="resume-contacts__label">{item.label}</span>
+								<span class="resume-contacts__value">{item.value}</span>
+							</span>
+						)}
+					</li>
+				))}
+			</ul>
+
+			<!-- 关键指标 -->
+			<div class="resume-metrics" aria-label="简历关键指标">
+				{metrics.map((m) => (
+					<div class="resume-metric">
+						<strong>{m.value}</strong>
+						<span>{m.label}</span>
+						<small>{m.note}</small>
+					</div>
+				))}
 			</div>
 		</header>
 
@@ -48,62 +114,182 @@ import { url } from "@/utils/url-utils";
 				<Icon is:inline name="material-symbols:person-outline-rounded" aria-hidden="true" />
 				<span>个人资料</span>
 			</a>
-			<a href="/resume/" aria-current="page" class="is-active">
+			<button type="button" class="is-active" data-resume-tab="resume" aria-current="page">
 				<Icon is:inline name="material-symbols:description-rounded" aria-hidden="true" />
 				<span>我的简历</span>
-			</a>
+			</button>
+			<button type="button" data-resume-tab="projects">
+				<Icon is:inline name="material-symbols:work-history-rounded" aria-hidden="true" />
+				<span>项目经历</span>
+			</button>
 		</nav>
 
+		<div data-resume-pane="resume">
+
+		<!-- ================= 简历原文预览 ================= -->
+		{resumeConfig.resumePdf && pageCount > 0 && (
+			<section class="resume-preview card-base" aria-labelledby="preview-title">
+				<header class="resume-block-head">
+					<div>
+						<p>ORIGINAL RESUME</p>
+						<h2 id="preview-title">简历原文</h2>
+					</div>
+					<div class="resume-preview__tools">
+						<span class="resume-preview__hint">共 {pageCount} 页 · 点击任意一页进入全屏阅读</span>
+						<button type="button" class="resume-btn resume-btn--ghost" data-pdf-open>
+							<Icon is:inline name="material-symbols:open-in-full-rounded" aria-hidden="true" />
+							<span>全屏查看</span>
+						</button>
+					</div>
+				</header>
+
+				<div class="resume-preview__pages">
+					{resumeConfig.resumePreviewPages.map((page, index) => (
+						<button
+							type="button"
+							class="resume-preview__page"
+							data-pdf-open
+							data-pdf-page={index}
+							aria-label={`全屏查看简历第 ${index + 1} 页`}
+						>
+							<img src={url(page)} alt={`简历第 ${index + 1} 页`} loading="lazy" decoding="async" />
+							<span class="resume-preview__badge">第 {index + 1} 页</span>
+							<span class="resume-preview__hover" aria-hidden="true">
+								<Icon is:inline name="material-symbols:zoom-in-rounded" />
+								<span>点击放大阅读</span>
+							</span>
+						</button>
+					))}
+				</div>
+			</section>
+		)}
+
+		<!-- ================= 结构化简历正文 ================= -->
+		<section class="resume-sections" aria-label="简历正文">
+			{sections.map((section) => (
+				<article class="resume-section card-base">
+					<header class="resume-section__head">
+						<span class="resume-section__icon" aria-hidden="true">
+							<Icon is:inline name={section.icon} />
+						</span>
+						<div>
+							<p>{section.enTitle}</p>
+							<h2>{section.title}</h2>
+						</div>
+					</header>
+
+					<div class="resume-section__items">
+						{section.items.map((item) => (
+							<div class="resume-item">
+								<div class="resume-item__head">
+									<div>
+										<h3>{item.title}</h3>
+										{item.subtitle && <p class="resume-item__sub">{item.subtitle}</p>}
+									</div>
+									{item.period && <span class="resume-item__period">{item.period}</span>}
+								</div>
+								{item.description && <p class="resume-item__desc">{item.description}</p>}
+								{item.bullets && item.bullets.length > 0 && (
+									<ul class="resume-item__bullets">
+										{item.bullets.map((b) => (
+											<li>
+												<Icon is:inline name="material-symbols:chevron-right-rounded" aria-hidden="true" />
+												<span>{b}</span>
+											</li>
+										))}
+									</ul>
+								)}
+							</div>
+						))}
+					</div>
+				</article>
+			))}
+
+			<!-- 专业技能 -->
+			<article class="resume-section card-base">
+				<header class="resume-section__head">
+					<span class="resume-section__icon" aria-hidden="true">
+						<Icon is:inline name="material-symbols:handyman" />
+					</span>
+					<div>
+						<p>SKILLS</p>
+						<h2>专业技能</h2>
+					</div>
+				</header>
+
+				<div class="resume-skills">
+					{skills.map((group) => (
+						<div class="resume-skill">
+							<h3>
+								<Icon is:inline name={group.icon} aria-hidden="true" />
+								<span>{group.category}</span>
+							</h3>
+							<ul>
+								{group.items.map((item) => <li>{item}</li>)}
+							</ul>
+						</div>
+					))}
+				</div>
+			</article>
+
+			<!-- 自我评价 -->
+			<article class="resume-section card-base">
+				<header class="resume-section__head">
+					<span class="resume-section__icon" aria-hidden="true">
+						<Icon is:inline name="material-symbols:psychology-alt-rounded" />
+					</span>
+					<div>
+						<p>SUMMARY</p>
+						<h2>自我评价</h2>
+					</div>
+				</header>
+
+				<div class="resume-summary">
+					<div>
+						<h3>技术底座</h3>
+						<p>精通 C++ 与 UE5 Gameplay 开发，熟练 GAS、3C、UMG 与网络同步，习惯先用 Unreal Insights 把问题量化到具体调用栈再动手（背包单帧 500ms → 18ms）；同时具备 Python、C# 与 Vue 3 + TypeScript / FastAPI 全栈能力，可独立开发调试工具、配套后台与可视化看板。</p>
+					</div>
+					<div>
+						<h3>开发模式</h3>
+						<p>精通 Codex、Claude Code、DeepSeek Harness、Trae 等 Agent，擅长自定义 Skill、对接 MCP 协议，用大模型完成编码、排错与迭代；写代码先立数据边界与复用路径，兼顾可读性与性能预算，让每次改动可回滚、可验证。</p>
+					</div>
+					<div class="resume-summary__motivation">
+						<h3>求职动机</h3>
+						<p>洛克王国系列多年玩家，也自发做过异色精灵图鉴站。玩下来我觉得它在游戏玩法、游戏内容与游戏细节上还有不少能打磨的地方——希望加入{profile.target}，用客户端工程能力把这些细节一个个做扎实，让游戏真正好玩起来。</p>
+						<blockquote>保持热爱，持续创造。期待与{profile.target}一起，做出让人快乐的游戏。</blockquote>
+					</div>
+				</div>
+			</article>
+		</section>
+		</div><!-- /data-resume-pane="resume" -->
+
+		<div data-resume-pane="projects" hidden>
+		<!-- ================= 项目展示 ================= -->
 		<div class="resume-list-heading">
 			<div>
 				<p>PROJECTS</p>
 				<h2>项目展示</h2>
 			</div>
-			<span>左侧作品 · 右侧介绍</span>
+			<span>共 {projects.length} 个项目 · 按时间倒序</span>
 		</div>
 
 		<div class="resume-projects">
-			{resumeConfig.projects.map((project) => (
-				<article class="resume-project card-base">
-					<!-- 左侧：项目实体（视频优先，其次封面 / 链接） -->
-					<div class:list={["resume-project__media", project.poster && !project.video && "is-poster"]}>
-						{project.video ? (
-							<video
-								class="resume-project__video"
-								controls
-								preload="metadata"
-								poster={project.poster ? url(project.poster) : undefined}
-								aria-label={`${project.title} 项目视频`}
-							>
-								<source src={url(project.video)} />
-							</video>
-						) : project.poster ? (
-							<a class="resume-project__poster" href={project.link ? url(project.link) : "#"} aria-label={project.title}>
-								<img src={url(project.poster)} alt={project.title} loading="lazy" />
-								<span class="resume-project__play" aria-hidden="true">
-									<Icon is:inline name="material-symbols:arrow-outward-rounded" />
-								</span>
-							</a>
-						) : (
-							<a
-								class:list={["resume-project__placeholder", project.link && "is-linked"]}
-								href={project.link ? url(project.link) : "#"}
-								aria-label={project.title}
-							>
-								<Icon is:inline name="material-symbols:movie-rounded" aria-hidden="true" />
-								<span>项目视频 / 封面位</span>
-								<small>在 resumeConfig.ts 中填写 video、poster 或 link</small>
-							</a>
-						)}
-						{project.featured && (
-							<span class="resume-project__ribbon">
-								<Icon is:inline name="material-symbols:star-rounded" aria-hidden="true" />
-								FEATURED
-							</span>
-						)}
-					</div>
+			{projects.map((project) => (
+				<article
+					class="resume-project card-base"
+					style={project.poster ? `--project-poster: url('${url(project.poster)}')` : undefined}
+				>
+					<!-- 底图层：有封面就把封面铺成整张卡片的底图（低透明度 + 左淡右浓的遮罩），
+					     没有封面就退化成一张主题色「蓝图」底纹；正文始终压在底图之上 -->
+					<div class="resume-project__bg" aria-hidden="true"></div>
 
-					<!-- 右侧：项目介绍 -->
+					{project.featured && (
+						<span class="resume-project__ribbon">
+							<Icon is:inline name="material-symbols:star-rounded" aria-hidden="true" />
+							CORE
+						</span>
+					)}
+
 					<div class="resume-project__body">
 						<div class="resume-project__meta">
 							<span>{project.year}</span>
@@ -111,6 +297,14 @@ import { url } from "@/utils/url-utils";
 							<span>{project.category}</span>
 						</div>
 						<h3>{project.title}</h3>
+
+						{project.metric && (
+							<p class="resume-project__metric">
+								<Icon is:inline name="material-symbols:bolt-rounded" aria-hidden="true" />
+								<span>{project.metric}</span>
+							</p>
+						)}
+
 						<p class="resume-project__description">{project.description}</p>
 
 						{project.highlights && project.highlights.length > 0 && (
@@ -148,14 +342,51 @@ import { url } from "@/utils/url-utils";
 				</article>
 			))}
 		</div>
+		</div><!-- /data-resume-pane="projects" -->
 
-		{resumeConfig.resumePdf && (
+		<!-- ================= 全屏简历阅读器 ================= -->
+		{resumeConfig.resumePdf && pageCount > 0 && (
 			<div class="pdf-viewer" data-pdf-viewer aria-hidden="true">
 				<div class="pdf-viewer__backdrop" data-pdf-close></div>
-				<div class="pdf-viewer__panel" role="dialog" aria-modal="true" aria-label="PDF 简历预览">
+				<div class="pdf-viewer__panel" role="dialog" aria-modal="true" aria-label="简历全屏阅读">
 					<div class="pdf-viewer__bar">
-						<span>张俊 · 游戏客户端简历</span>
+						<div class="pdf-viewer__title">
+							<Icon is:inline name="material-symbols:description-rounded" aria-hidden="true" />
+							<span>{profile.name} · 游戏客户端简历</span>
+						</div>
+
+						<div class="pdf-viewer__pager" aria-live="polite">
+							<button type="button" class="pdf-viewer__tool" data-pdf-prev aria-label="上一页">
+								<Icon is:inline name="material-symbols:chevron-left-rounded" aria-hidden="true" />
+							</button>
+							<span class="pdf-viewer__page-num">
+								<b data-pdf-current>1</b> / {pageCount}
+							</span>
+							<button type="button" class="pdf-viewer__tool" data-pdf-next aria-label="下一页">
+								<Icon is:inline name="material-symbols:chevron-right-rounded" aria-hidden="true" />
+							</button>
+						</div>
+
 						<div class="pdf-viewer__tools">
+							<button type="button" class="pdf-viewer__tool" data-pdf-zoom-out aria-label="缩小" title="缩小 (-)">
+								<Icon is:inline name="material-symbols:remove-rounded" aria-hidden="true" />
+							</button>
+							<span class="pdf-viewer__zoom" data-pdf-zoom-label>适应宽度</span>
+							<button type="button" class="pdf-viewer__tool" data-pdf-zoom-in aria-label="放大" title="放大 (+)">
+								<Icon is:inline name="material-symbols:add-rounded" aria-hidden="true" />
+							</button>
+							<button type="button" class="pdf-viewer__tool" data-pdf-zoom-fit aria-label="适应宽度" title="适应宽度 (0)">
+								<Icon is:inline name="material-symbols:fit-width-rounded" aria-hidden="true" />
+							</button>
+							<a
+								class="pdf-viewer__tool"
+								href={url(resumeConfig.resumePdf)}
+								download={`${profile.name}_游戏客户端简历.pdf`}
+								title="下载 PDF"
+								aria-label="下载 PDF"
+							>
+								<Icon is:inline name="material-symbols:download-rounded" aria-hidden="true" />
+							</a>
 							<a
 								class="pdf-viewer__tool"
 								href={url(resumeConfig.resumePdf)}
@@ -166,20 +397,24 @@ import { url } from "@/utils/url-utils";
 							>
 								<Icon is:inline name="material-symbols:open-in-new-rounded" aria-hidden="true" />
 							</a>
-							<button type="button" class="pdf-viewer__tool" data-pdf-close aria-label="关闭预览">
+							<button type="button" class="pdf-viewer__tool pdf-viewer__tool--close" data-pdf-close aria-label="关闭预览" title="关闭 (Esc)">
 								<Icon is:inline name="material-symbols:close-rounded" aria-hidden="true" />
 							</button>
 						</div>
 					</div>
+
 					<div class="pdf-viewer__body" data-pdf-body>
 						{resumeConfig.resumePreviewPages.map((page, index) => (
-							<img
-								class="pdf-viewer__page"
-								src={url(page)}
-								alt={`简历第 ${index + 1} 页`}
-								loading="eager"
-								decoding="async"
-							/>
+							<figure class="pdf-viewer__figure" data-pdf-figure={index}>
+								<img
+									class="pdf-viewer__page"
+									src={url(page)}
+									alt={`简历第 ${index + 1} 页`}
+									loading="eager"
+									decoding="async"
+								/>
+								<figcaption>第 {index + 1} / {pageCount} 页</figcaption>
+							</figure>
 						))}
 					</div>
 				</div>
@@ -196,6 +431,7 @@ import { url } from "@/utils/url-utils";
 		padding-bottom: 1.5rem;
 	}
 
+	/* ================= 抬头 ================= */
 	.resume-hero {
 		position: relative;
 		overflow: hidden;
@@ -204,22 +440,23 @@ import { url } from "@/utils/url-utils";
 		background-color: var(--card-bg) !important;
 	}
 
-	.resume-hero::after {
-		content: "";
+	.resume-hero__glow {
 		position: absolute;
-		right: -7rem;
-		bottom: -11rem;
-		width: 24rem;
-		height: 24rem;
+		right: -8rem;
+		top: -10rem;
+		width: 26rem;
+		height: 26rem;
 		border-radius: 50%;
-		background: radial-gradient(circle, color-mix(in srgb, var(--primary) 14%, transparent), transparent 68%);
+		background: radial-gradient(circle, color-mix(in srgb, var(--primary) 16%, transparent), transparent 68%);
 		pointer-events: none;
 	}
 
 	.resume-kicker {
+		position: relative;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.45rem;
+		gap: 0.5rem;
 		color: var(--primary);
 		font-size: 0.7rem;
 		font-weight: 700;
@@ -227,141 +464,433 @@ import { url } from "@/utils/url-utils";
 	}
 	.resume-kicker svg { width: 1.05rem; height: 1.05rem; }
 
+	.resume-kicker__badge {
+		padding: 0.18rem 0.6rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--primary) 12%, transparent);
+		letter-spacing: 0.04em;
+		font-size: 0.68rem;
+	}
+
 	.resume-hero__main {
 		position: relative;
 		display: flex;
-		align-items: flex-end;
+		align-items: flex-start;
 		justify-content: space-between;
 		gap: 1.5rem;
-		margin-top: 1.3rem;
+		margin-top: 1.1rem;
 	}
 
-	.resume-hero h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); font-weight: 700; line-height: 1.3; }
-	.resume-hero p { max-width: 38rem; margin-top: 0.6rem; font-size: 0.88rem; line-height: 1.8; opacity: 0.78; }
+	.resume-hero__identity { min-width: 0; flex: 1 1 auto; }
 
-	.resume-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 0.6rem; }
+	.resume-hero h1 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.6rem;
+		font-size: clamp(1.9rem, 4.4vw, 2.7rem);
+		font-weight: 700;
+		line-height: 1.25;
+	}
 
-	.resume-download {
+	.resume-hero__nick {
+		font-size: 0.95rem;
+		font-weight: 500;
+		opacity: 0.55;
+	}
+
+	.resume-hero__role {
 		display: inline-flex;
-		flex: 0 0 auto;
 		align-items: center;
-		gap: 0.45rem;
-		padding: 0.6rem 1rem;
-		border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+		gap: 0.4rem;
+		margin-top: 0.7rem;
+		padding: 0.35rem 0.8rem;
 		border-radius: 999px;
-		background: color-mix(in srgb, var(--primary) 10%, transparent);
+		background: color-mix(in srgb, var(--primary) 12%, transparent);
 		color: var(--primary);
-		font-size: 0.82rem;
-		text-decoration: none;
-		transition: background-color 200ms ease, transform 200ms ease;
-	}
-	.resume-download:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); transform: translateY(-2px); }
-	.resume-download svg { width: 1rem; height: 1rem; }
-	.resume-view { cursor: pointer; font-family: inherit; }
-	.resume-view { background: var(--primary); color: #fff; border-color: var(--primary); }
-	.resume-view:hover { background: color-mix(in srgb, var(--primary) 85%, #000); }
-	.resume-download--placeholder { border-style: dashed; opacity: 0.65; cursor: default; }
-	.resume-download--placeholder:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); transform: none; }
-
-	/* PDF 在线预览模态框 */
-	.pdf-viewer {
-		position: fixed;
-		inset: 0;
-		z-index: 10000;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding: clamp(0.5rem, 3vw, 2.5rem);
-		visibility: hidden;
-		opacity: 0;
-		transition: opacity 200ms ease, visibility 200ms ease;
-	}
-	.pdf-viewer.is-open { visibility: visible; opacity: 1; }
-	.pdf-viewer__backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.72); backdrop-filter: blur(4px); }
-	.pdf-viewer__panel {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		width: min(60rem, 100%);
-		height: min(88vh, 60rem);
-		overflow: hidden;
-		border: 1px solid var(--line-divider);
-		border-radius: 14px;
-		background: var(--card-bg);
-		box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.45);
-		transform: translateY(12px) scale(0.98);
-		transition: transform 240ms ease;
-	}
-	.pdf-viewer.is-open .pdf-viewer__panel { transform: none; }
-	.pdf-viewer__bar {
-		display: flex;
-		flex: 0 0 auto;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.7rem 1rem;
-		border-bottom: 1px solid var(--line-divider);
-		color: var(--text-color);
-		font-size: 0.88rem;
+		font-size: 0.86rem;
 		font-weight: 600;
 	}
-	.pdf-viewer__tools { display: flex; align-items: center; gap: 0.35rem; }
-	.pdf-viewer__tool {
-		display: grid;
-		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border: 0;
-		border-radius: 8px;
-		background: transparent;
-		color: var(--text-color);
+	.resume-hero__role svg { width: 1rem; height: 1rem; }
+
+	.resume-hero__tagline {
+		max-width: 40rem;
+		margin-top: 0.8rem;
+		font-size: 0.88rem;
+		line-height: 1.8;
+		opacity: 0.8;
+	}
+
+	.resume-hero__edu {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.85rem;
+		font-size: 0.8rem;
+		opacity: 0.75;
+	}
+	.resume-hero__edu svg { width: 1rem; height: 1rem; color: var(--primary); }
+	.resume-hero__edu i { width: 1rem; height: 1px; background: currentColor; opacity: 0.5; }
+
+	.resume-actions {
+		display: flex;
+		flex: 0 0 auto;
+		flex-direction: column;
+		align-items: stretch;
+		gap: 0.5rem;
+		min-width: 11rem;
+	}
+
+	.resume-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.45rem;
+		padding: 0.6rem 1rem;
+		border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--primary) 8%, transparent);
+		color: var(--primary);
+		font-family: inherit;
+		font-size: 0.82rem;
+		font-weight: 600;
 		text-decoration: none;
 		cursor: pointer;
-		transition: background-color 180ms ease;
+		transition: background-color 200ms ease, transform 200ms ease, box-shadow 220ms ease;
 	}
-	.pdf-viewer__tool:hover { background: color-mix(in srgb, var(--primary) 16%, transparent); }
-	.pdf-viewer__tool svg { width: 1.15rem; height: 1.15rem; }
-	.pdf-viewer__body {
-		flex: 1 1 auto;
-		min-height: 0;
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: 1.4rem;
-		background: color-mix(in srgb, var(--page-bg) 82%, #000 18%);
+	.resume-btn:hover {
+		background: color-mix(in srgb, var(--primary) 16%, transparent);
+		transform: translateY(-2px);
+		box-shadow: 0 0.6rem 1.4rem -0.7rem color-mix(in srgb, var(--primary) 60%, transparent);
 	}
-	.pdf-viewer__page {
-		display: block;
-		width: min(100%, 46rem);
-		height: auto;
-		margin: 0 auto 1.4rem;
-		border-radius: 4px;
-		background: #fff;
-		box-shadow: 0 0.5rem 1.6rem rgba(0, 0, 0, 0.35);
-	}
-	.pdf-viewer__page:last-child { margin-bottom: 0; }
+	.resume-btn svg { width: 1.05rem; height: 1.05rem; }
 
-	:root.dark .pdf-viewer__panel { background-color: var(--card-bg) !important; }
+	.resume-btn--primary {
+		border-color: var(--primary);
+		background: var(--primary);
+		color: #fff;
+	}
+	.resume-btn--primary:hover { background: color-mix(in srgb, var(--primary) 86%, #000); }
 
+	.resume-btn--ghost { padding: 0.45rem 0.9rem; font-size: 0.78rem; }
+	.resume-btn--placeholder { border-style: dashed; opacity: 0.6; cursor: default; }
+
+	/* 联系方式 */
+	.resume-contacts {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.55rem;
+		margin: 1.4rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.resume-contacts li { min-width: 0; }
+
+	.resume-contacts a,
+	.resume-contacts button,
+	.resume-contacts > li > span {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		width: 100%;
+		padding: 0.55rem 0.75rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: color-mix(in srgb, var(--card-bg) 96%, var(--primary) 4%);
+		color: inherit;
+		font-family: inherit;
+		font-size: 0.76rem;
+		text-align: left;
+		text-decoration: none;
+		cursor: pointer;
+		transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+	}
+
+	.resume-contacts a:hover,
+	.resume-contacts button:hover {
+		border-color: color-mix(in srgb, var(--primary) 45%, var(--line-divider));
+		background: color-mix(in srgb, var(--primary) 8%, var(--card-bg));
+		transform: translateY(-1px);
+	}
+
+	.resume-contacts svg { flex: 0 0 auto; width: 1rem; height: 1rem; color: var(--primary); }
+	.resume-contacts__label { flex: 0 0 auto; opacity: 0.6; }
+	.resume-contacts__value {
+		min-width: 0;
+		overflow: hidden;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.resume-contacts__copy { margin-left: auto; opacity: 0.45 !important; }
+
+	/* 关键指标 */
+	.resume-metrics {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 0.55rem;
+		margin-top: 0.9rem;
+	}
+
+	.resume-metric {
+		display: grid;
+		gap: 0.12rem;
+		padding: 0.8rem 0.9rem;
+		border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line-divider));
+		border-radius: 0.85rem;
+		background: color-mix(in srgb, var(--primary) 6%, transparent);
+	}
+	.resume-metric strong {
+		color: var(--primary);
+		font-size: 1.35rem;
+		font-weight: 750;
+		line-height: 1.2;
+	}
+	.resume-metric span { font-size: 0.8rem; font-weight: 600; }
+	.resume-metric small { font-size: 0.68rem; line-height: 1.5; opacity: 0.65; }
+
+	/* ================= 通用板块 ================= */
+	/* 标签栏：a 是跨页跳转（个人资料），button 是页内切换（简历 / 项目经历）。
+	 * 两者共用同一套排版与激活态，视觉上不分彼此。 */
 	.resume-tabs {
 		display: flex;
 		gap: 1.5rem;
 		margin: 1.2rem 0 1.6rem;
 		padding: 0.3rem 1rem;
 	}
-	.resume-tabs a {
+	.resume-tabs a,
+	.resume-tabs button {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
 		padding: 0.7rem 0.2rem;
+		border: 0;
 		border-bottom: 2px solid transparent;
+		background: none;
 		color: var(--text-color);
 		opacity: 0.68;
+		font: inherit;
 		font-size: 0.85rem;
 		text-decoration: none;
+		cursor: pointer;
+		transition: opacity 180ms ease, color 180ms ease, border-color 180ms ease;
 	}
-	.resume-tabs a svg { width: 1rem; height: 1rem; }
-	.resume-tabs a.is-active { border-bottom-color: var(--primary); color: var(--primary); opacity: 1; font-weight: 600; }
+	.resume-tabs a svg,
+	.resume-tabs button svg { width: 1rem; height: 1rem; }
+	.resume-tabs a:hover,
+	.resume-tabs button:hover { opacity: 1; }
+	.resume-tabs a.is-active,
+	.resume-tabs button.is-active { border-bottom-color: var(--primary); color: var(--primary); opacity: 1; font-weight: 600; }
 
+	/* 页内标签面板：切换时淡入，避免硬切造成的闪烁 */
+	[data-resume-pane] { animation: resume-pane-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+	[data-resume-pane][hidden] { display: none; }
+	@keyframes resume-pane-in {
+		from { opacity: 0; transform: translateY(0.4rem); }
+		to { opacity: 1; transform: none; }
+	}
+	@media (prefers-reduced-motion: reduce) {
+		[data-resume-pane] { animation: none; }
+	}
+
+	.resume-block-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.8rem;
+		margin-bottom: 1rem;
+	}
+	.resume-block-head p { color: var(--primary); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; }
+	.resume-block-head h2 { margin-top: 0.15rem; font-size: 1.15rem; font-weight: 650; }
+
+	/* ================= 简历原文预览 ================= */
+	.resume-preview {
+		margin-bottom: 1.4rem;
+		padding: 1.2rem 1.3rem 1.4rem;
+		border: 1px solid var(--line-divider);
+	}
+
+	.resume-preview__tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.7rem;
+	}
+	.resume-preview__hint { font-size: 0.74rem; opacity: 0.6; }
+
+	.resume-preview__pages {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	.resume-preview__page {
+		position: relative;
+		display: block;
+		width: 100%;
+		padding: 0;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.6rem;
+		background: #fff;
+		overflow: hidden;
+		cursor: zoom-in;
+		transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease, border-color 200ms ease;
+	}
+	.resume-preview__page img { display: block; width: 100%; height: auto; }
+	.resume-preview__page:hover {
+		transform: translateY(-3px);
+		border-color: color-mix(in srgb, var(--primary) 55%, var(--line-divider));
+		box-shadow: 0 1.2rem 2.4rem -1rem color-mix(in srgb, var(--primary) 30%, transparent);
+	}
+
+	.resume-preview__badge {
+		position: absolute;
+		left: 0.6rem;
+		top: 0.6rem;
+		padding: 0.18rem 0.55rem;
+		border-radius: 999px;
+		background: rgb(15 23 42 / 0.72);
+		color: #fff;
+		font-size: 0.68rem;
+		font-weight: 600;
+		backdrop-filter: blur(6px);
+	}
+
+	.resume-preview__hover {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
+		background: rgb(15 23 42 / 0.42);
+		color: #fff;
+		font-size: 0.82rem;
+		font-weight: 600;
+		opacity: 0;
+		transition: opacity 200ms ease;
+		backdrop-filter: blur(2px);
+	}
+	.resume-preview__hover svg { width: 1.9rem; height: 1.9rem; }
+	.resume-preview__page:hover .resume-preview__hover { opacity: 1; }
+
+	/* ================= 结构化简历正文 ================= */
+	.resume-sections {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1rem;
+		margin-bottom: 1.6rem;
+	}
+
+	.resume-section {
+		padding: 1.2rem 1.3rem 1.3rem;
+		border: 1px solid var(--line-divider);
+	}
+	.resume-section:first-child { grid-column: 1 / -1; }
+
+	.resume-section__head {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 1rem;
+	}
+	.resume-section__icon {
+		display: grid;
+		place-items: center;
+		width: 2.3rem;
+		height: 2.3rem;
+		flex: 0 0 auto;
+		border-radius: 0.7rem;
+		background: color-mix(in srgb, var(--primary) 12%, transparent);
+		color: var(--primary);
+	}
+	.resume-section__icon svg { width: 1.25rem; height: 1.25rem; }
+	.resume-section__head p { color: var(--primary); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.14em; }
+	.resume-section__head h2 { font-size: 1.05rem; font-weight: 650; }
+
+	.resume-section__items { display: flex; flex-direction: column; gap: 1rem; }
+
+	.resume-item__head {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.8rem;
+	}
+	.resume-item h3 { font-size: 0.95rem; font-weight: 650; line-height: 1.5; }
+	.resume-item__sub { margin-top: 0.15rem; font-size: 0.8rem; opacity: 0.75; }
+	.resume-item__period {
+		flex: 0 0 auto;
+		padding: 0.15rem 0.55rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--primary) 10%, transparent);
+		color: var(--primary);
+		font-size: 0.7rem;
+		font-weight: 600;
+	}
+	.resume-item__desc { margin-top: 0.5rem; font-size: 0.8rem; font-weight: 600; opacity: 0.85; }
+
+	.resume-item__bullets {
+		display: flex;
+		flex-direction: column;
+		gap: 0.45rem;
+		margin: 0.6rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.resume-item__bullets li {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.3rem;
+		font-size: 0.8rem;
+		line-height: 1.7;
+		opacity: 0.85;
+	}
+	.resume-item__bullets svg { flex: 0 0 auto; width: 0.95rem; height: 0.95rem; margin-top: 0.2rem; color: var(--primary); }
+
+	/* 技能 */
+	.resume-skills { display: grid; gap: 1rem; }
+	.resume-skill h3 {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		margin-bottom: 0.5rem;
+		font-size: 0.86rem;
+		font-weight: 650;
+	}
+	.resume-skill h3 svg { width: 1.05rem; height: 1.05rem; color: var(--primary); }
+	.resume-skill ul { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
+	.resume-skill li {
+		padding: 0.25rem 0.6rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+		font-size: 0.72rem;
+		line-height: 1.5;
+		opacity: 0.88;
+	}
+
+	/* 自我评价 */
+	.resume-summary { display: grid; gap: 0.9rem; }
+	.resume-summary h3 { margin-bottom: 0.25rem; font-size: 0.86rem; font-weight: 650; color: var(--primary); }
+	.resume-summary p { font-size: 0.8rem; line-height: 1.8; opacity: 0.85; }
+	.resume-summary__motivation blockquote {
+		margin: 0.6rem 0 0;
+		padding: 0.6rem 0.9rem;
+		border-left: 3px solid var(--primary);
+		border-radius: 0 0.6rem 0.6rem 0;
+		background: color-mix(in srgb, var(--primary) 8%, transparent);
+		font-size: 0.82rem;
+		font-weight: 600;
+		line-height: 1.7;
+	}
+
+	/* ================= 项目展示 ================= */
 	.resume-list-heading {
 		display: flex;
 		align-items: flex-end;
@@ -375,84 +904,62 @@ import { url } from "@/utils/url-utils";
 
 	.resume-projects { display: flex; flex-direction: column; gap: 1.1rem; }
 
-	/* 左实体 / 右介绍 */
 	.resume-project {
-		display: grid;
-		grid-template-columns: minmax(15rem, 40%) minmax(0, 1fr);
-		gap: 1.5rem;
-		padding: 1rem;
+		position: relative;
+		overflow: hidden;
+		padding: 1.35rem 1.5rem 1.4rem;
 		border: 1px solid var(--line-divider);
 		border-radius: 12px 9px 14px 10px;
 		transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
 	}
-
 	.resume-project:hover {
 		transform: translateY(-2px);
 		border-color: color-mix(in srgb, var(--primary) 42%, var(--line-divider));
 		box-shadow: 0 0.7rem 1.4rem color-mix(in srgb, var(--primary) 10%, transparent);
 	}
 
-	.resume-project__media {
-		position: relative;
-		isolation: isolate;
-		overflow: hidden;
-		min-height: 13rem;
-		border-radius: 9px 6px 11px 7px;
-		background: color-mix(in srgb, var(--primary) 6%, var(--card-bg));
-	}
-
-	.resume-project__video,
-	.resume-project__placeholder {
-		display: block;
-		width: 100%;
-		height: 100%;
-		min-height: 13rem;
-	}
-
-	/* 封面图按原始宽高比完整显示，不裁切、不拉伸；
-	   媒体列顶部对齐且高度贴合内容，避免被右侧文字撑高后出现下方黑边 */
-	.resume-project__media.is-poster,
-	.resume-project__media:has(.resume-project__poster) { align-self: start; min-height: 0; }
-	.resume-project__poster { display: block; width: 100%; }
-	.resume-project__video { object-fit: cover; background: #000; }
-	.resume-project__poster img { display: block; width: 100%; height: auto; object-fit: contain; }
-	.resume-project__play {
+	/* 底图层：封面图铺满整张卡片，靠透明度与左淡右浓的遮罩退到文字后面。
+	 * 图片右对齐，视觉重心落在右侧，正文从左侧起排，两边互不干扰。
+	 * 透明度从 0.17 提到 0.36：0.17 时图案几乎被卡片底色吃掉，只剩一团色雾，
+	 * 看不出是封面；0.36 能看清主体轮廓，同时左侧渐隐仍保证正文对比度。 */
+	.resume-project__bg {
 		position: absolute;
-		right: 0.7rem;
-		bottom: 0.7rem;
-		display: grid;
-		place-items: center;
-		width: 2rem;
-		height: 2rem;
-		border: 1px solid rgba(255, 255, 255, 0.5);
-		border-radius: 50%;
-		background: color-mix(in srgb, var(--primary) 75%, transparent);
-		color: #fff;
-		backdrop-filter: blur(4px);
+		inset: 0;
+		z-index: 0;
+		pointer-events: none;
+		background-image: var(--project-poster, none);
+		background-size: cover;
+		background-position: right center;
+		background-repeat: no-repeat;
+		opacity: 0.36;
+		filter: saturate(1.22) contrast(1.04);
+		/* 遮罩起点从 0% 推到 8%，让左边缘留一小段纯底色给标题，避免字压在高对比图案上 */
+		-webkit-mask-image: linear-gradient(to right, transparent 8%, rgba(0, 0, 0, 0.4) 38%, #000 72%);
+		mask-image: linear-gradient(to right, transparent 8%, rgba(0, 0, 0, 0.4) 38%, #000 72%);
+		transition: opacity 320ms ease, transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	.resume-project:hover .resume-project__bg {
+		opacity: 0.46;
+		transform: scale(1.03);
 	}
 
-	.resume-project__placeholder {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 0.35rem;
-		border: 1px dashed color-mix(in srgb, var(--primary) 35%, var(--line-divider));
-		color: var(--text-color);
-		text-decoration: none;
-		opacity: 0.7;
+	/* 没有封面时退化为「蓝图」底纹：主题色斜向光 + 双向发丝网格 */
+	.resume-project:not([style*="--project-poster"]) .resume-project__bg {
+		opacity: 1;
+		filter: none;
+		background-image:
+			linear-gradient(118deg, color-mix(in oklab, var(--primary) 16%, transparent) 0%, transparent 58%),
+			repeating-linear-gradient(0deg, color-mix(in oklab, var(--primary) 7%, transparent) 0 1px, transparent 1px 30px),
+			repeating-linear-gradient(90deg, color-mix(in oklab, var(--primary) 7%, transparent) 0 1px, transparent 1px 30px);
+		-webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.4) 40%, #000 85%);
+		mask-image: linear-gradient(to right, transparent 0%, rgba(0, 0, 0, 0.4) 40%, #000 85%);
 	}
-	.resume-project__placeholder svg { width: 2rem; height: 2rem; color: var(--primary); }
-	.resume-project__placeholder span { font-size: 0.85rem; }
-	.resume-project__placeholder small { font-size: 0.68rem; opacity: 0.7; }
-	.resume-project__placeholder.is-linked:hover { opacity: 1; }
 
-	/* 友链徽章手法：歪斜虚线底板 + 扫光 */
 	.resume-project__ribbon {
 		position: absolute;
-		top: 0.75rem;
-		left: 0.75rem;
-		z-index: 1;
+		top: 0.85rem;
+		right: 0.95rem;
+		z-index: 2;
 		display: inline-flex;
 		align-items: center;
 		gap: 0.25rem;
@@ -465,14 +972,30 @@ import { url } from "@/utils/url-utils";
 		font-size: 0.66rem;
 		font-weight: 700;
 		letter-spacing: 0.08em;
-		transform: rotate(-3deg);
+		transform: rotate(3deg);
 	}
 	.resume-project__ribbon svg { width: 0.85rem; height: 0.85rem; }
 
-	.resume-project__body { min-width: 0; padding: 0.4rem 0.6rem 0.4rem 0; }
+	.resume-project__body { position: relative; z-index: 1; min-width: 0; max-width: 52rem; }
 	.resume-project__meta { display: flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; color: var(--primary); opacity: 0.85; }
 	.resume-project__meta i { width: 1.2rem; height: 1px; background: currentColor; opacity: 0.6; }
 	.resume-project h3 { margin: 0.5rem 0 0.55rem; font-size: 1.15rem; font-weight: 650; line-height: 1.5; }
+
+	.resume-project__metric {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.35rem;
+		margin-bottom: 0.6rem;
+		padding: 0.4rem 0.7rem;
+		border-radius: 0.6rem;
+		background: color-mix(in srgb, var(--primary) 9%, transparent);
+		color: var(--primary);
+		font-size: 0.78rem;
+		font-weight: 600;
+		line-height: 1.5;
+	}
+	.resume-project__metric svg { flex: 0 0 auto; width: 1rem; height: 1rem; margin-top: 0.1rem; }
+
 	.resume-project__description { font-size: 0.85rem; line-height: 1.85; opacity: 0.82; }
 
 	.resume-project__highlights {
@@ -496,11 +1019,7 @@ import { url } from "@/utils/url-utils";
 		opacity: 0.85;
 	}
 
-	.resume-project__links {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem 1.1rem;
-	}
+	.resume-project__links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
 	.resume-project__link {
 		display: inline-flex;
 		align-items: center;
@@ -514,81 +1033,461 @@ import { url } from "@/utils/url-utils";
 	.resume-project__link:hover { text-decoration: underline; }
 	.resume-project__link svg { width: 0.95rem; height: 0.95rem; }
 
-	/* 暗色主题：提高卡片与标签的不透明度，保证亮壁纸下仍有足够对比度 */
+	/* ================= 全屏简历阅读器 ================= */
+	/* 阅读器打开时锁住文档滚动（用类名而不是内联 style，切页时不会残留） */
+	:global(html.pipi-resume-open),
+	:global(html.pipi-resume-open body) {
+		overflow: hidden !important;
+		overscroll-behavior: none;
+	}
+
+	.pdf-viewer {
+		position: fixed;
+		inset: 0;
+		z-index: 10000;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		padding: clamp(0.4rem, 2.4vw, 2rem);
+		visibility: hidden;
+		opacity: 0;
+		transition: opacity 220ms ease, visibility 220ms ease;
+	}
+	.pdf-viewer.is-open { visibility: visible; opacity: 1; }
+	.pdf-viewer__backdrop {
+		position: absolute;
+		inset: 0;
+		background: rgb(6 9 18 / 0.82);
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+	}
+
+	.pdf-viewer__panel {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		width: min(64rem, 100%);
+		height: min(92vh, 66rem);
+		overflow: hidden;
+		border: 1px solid var(--line-divider);
+		border-radius: 1rem;
+		background: var(--card-bg);
+		box-shadow: 0 2rem 5rem rgb(0 0 0 / 0.55);
+		transform: translateY(14px) scale(0.975);
+		transition: transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+	.pdf-viewer.is-open .pdf-viewer__panel { transform: none; }
+
+	.pdf-viewer__bar {
+		display: flex;
+		flex: 0 0 auto;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem 1rem;
+		padding: 0.6rem 0.8rem 0.6rem 1rem;
+		border-bottom: 1px solid var(--line-divider);
+		background: color-mix(in srgb, var(--card-bg) 96%, transparent);
+		color: var(--text-color);
+		font-size: 0.85rem;
+		font-weight: 600;
+	}
+
+	.pdf-viewer__title { display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+	.pdf-viewer__title svg { width: 1.1rem; height: 1.1rem; color: var(--primary); }
+	.pdf-viewer__title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+	.pdf-viewer__pager {
+		display: flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.15rem 0.3rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 999px;
+	}
+	.pdf-viewer__page-num { padding: 0 0.35rem; font-size: 0.78rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
+	.pdf-viewer__page-num b { color: var(--primary); }
+
+	.pdf-viewer__tools { display: flex; align-items: center; gap: 0.2rem; }
+
+	.pdf-viewer__zoom {
+		min-width: 4.2rem;
+		text-align: center;
+		font-size: 0.75rem;
+		font-variant-numeric: tabular-nums;
+		opacity: 0.8;
+	}
+
+	.pdf-viewer__tool {
+		display: grid;
+		place-items: center;
+		width: 2.1rem;
+		height: 2.1rem;
+		border: 0;
+		border-radius: 0.6rem;
+		background: transparent;
+		color: var(--text-color);
+		font-family: inherit;
+		text-decoration: none;
+		cursor: pointer;
+		transition: background-color 180ms ease, color 180ms ease;
+	}
+	.pdf-viewer__tool:hover {
+		background: color-mix(in srgb, var(--primary) 16%, transparent);
+		color: var(--primary);
+	}
+	.pdf-viewer__tool:disabled { opacity: 0.35; cursor: not-allowed; }
+	.pdf-viewer__tool svg { width: 1.15rem; height: 1.15rem; }
+	.pdf-viewer__tool--close:hover { background: color-mix(in srgb, #ef4444 18%, transparent); color: #ef4444; }
+
+	.pdf-viewer__body {
+		flex: 1 1 auto;
+		min-height: 0;
+		overflow: auto;
+		overscroll-behavior: contain;
+		padding: 1.5rem 1.2rem 2rem;
+		background: color-mix(in srgb, var(--page-bg) 80%, #000 20%);
+		scroll-behavior: smooth;
+	}
+
+	.pdf-viewer__figure {
+		width: min(100%, calc(46rem * var(--pdf-zoom, 1)));
+		margin: 0 auto 1.6rem;
+	}
+	.pdf-viewer__figure:last-child { margin-bottom: 0; }
+	.pdf-viewer__page {
+		display: block;
+		width: 100%;
+		height: auto;
+		border-radius: 0.35rem;
+		background: #fff;
+		box-shadow: 0 0.7rem 2rem rgb(0 0 0 / 0.4);
+	}
+	.pdf-viewer__figure figcaption {
+		margin-top: 0.6rem;
+		text-align: center;
+		font-size: 0.72rem;
+		opacity: 0.5;
+	}
+
+	:root.dark .pdf-viewer__panel { background-color: var(--card-bg) !important; }
 	:root.dark .resume-hero,
 	:root.dark .resume-tabs,
-	:root.dark .resume-project {
+	:root.dark .resume-project,
+	:root.dark .resume-section,
+	:root.dark .resume-preview {
 		border-color: rgba(255, 255, 255, 0.14);
 		background-color: var(--card-bg) !important;
 		color: var(--text-color);
 	}
-
-	/* 暗色下「项目展示」标题用纯白，保证在深浅背景上都清晰 */
 	:root.dark .resume-list-heading h2 { color: #fff; }
-
-	:root.dark .resume-project__media {
-		background: color-mix(in srgb, var(--card-bg) 94%, var(--page-bg));
-	}
-
 	:root.dark .resume-project:hover {
 		border-color: color-mix(in srgb, var(--primary) 50%, rgba(255, 255, 255, 0.16));
 		box-shadow: 0 0.7rem 1.4rem rgba(0, 0, 0, 0.4);
 	}
-
-	:root.dark .resume-project__tags span {
+	:root.dark .resume-project__tags span,
+	:root.dark .resume-skill li {
 		border-color: rgba(255, 255, 255, 0.12);
 		background: color-mix(in srgb, var(--card-bg) 92%, var(--page-bg));
 		color: var(--text-color);
 	}
+	:root.dark .resume-project__ribbon { background: color-mix(in srgb, var(--primary) 18%, var(--card-bg)); }
 
-	:root.dark .resume-project__ribbon {
-		background: color-mix(in srgb, var(--primary) 18%, var(--card-bg));
+	/* ================= 响应式 ================= */
+	@media (max-width: 1023px) {
+		.resume-contacts,
+		.resume-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+		.resume-sections { grid-template-columns: minmax(0, 1fr); }
 	}
 
 	@media (max-width: 767px) {
-		.resume-hero__main { align-items: flex-start; flex-direction: column; gap: 1rem; }
-		.resume-project { grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
-		.resume-project__body { padding: 0 0.25rem 0.25rem; }
-		.resume-project__media,
-		.resume-project__video,
-		.resume-project__placeholder { min-height: 11rem; }
-		.resume-project__poster img { min-height: 0; }
+		.resume-hero__main { flex-direction: column; align-items: stretch; gap: 1rem; }
+		.resume-actions { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+		.resume-actions .resume-btn { flex: 1 1 auto; }
+		.resume-contacts,
+		.resume-metrics { grid-template-columns: minmax(0, 1fr); }
+		.resume-preview__pages { grid-template-columns: minmax(0, 1fr); }
+		.resume-project { padding: 1.1rem 1.1rem 1.2rem; }
 		.resume-tabs { gap: 1rem; padding: 0.2rem 0.7rem; }
+		.pdf-viewer__title span { display: none; }
+		.pdf-viewer__zoom { display: none; }
+		.pdf-viewer__body { padding: 1rem 0.6rem 1.5rem; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.resume-project { transition: none; }
+		.resume-project,
+		.resume-preview__page { transition: none; }
 		.pdf-viewer, .pdf-viewer__panel { transition: none; }
+		.pdf-viewer__body { scroll-behavior: auto; }
 	}
 </style>
 
 <script>
-	function initPdfViewer() {
-		const viewer = document.querySelector<HTMLElement>("[data-pdf-viewer]");
-		const openBtn = document.querySelector<HTMLButtonElement>(".resume-view");
-		if (!viewer || !openBtn) return;
+	const ZOOM_STEPS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
 
-		const open = () => {
-			viewer.classList.add("is-open");
-			viewer.setAttribute("aria-hidden", "false");
-			document.body.style.overflow = "hidden";
-		};
-		const close = () => {
-			viewer.classList.remove("is-open");
-			viewer.setAttribute("aria-hidden", "true");
-			document.body.style.overflow = "";
-		};
+	/**
+	 * 全屏简历阅读器
+	 * --------------------------------------------------------------------------
+	 * 之前「点了没反应 / 放大不了」有两个成因，这里一并根治：
+	 *   1. 绑定方式：原来在脚本里给按钮逐个 onclick 赋值。Swup 无刷新切页会替换
+	 *      #swup-container 里的全部 DOM，脚本如果没在正确的时机重跑，新按钮就是「死」的。
+	 *      → 改成 document 上的事件委托，DOM 怎么换都不用重新绑定。
+	 *   2. 定位被祖先困住：阅读器写在页面内容里，祖先链上只要有一个
+	 *      transform / filter / contain / backdrop-filter，position: fixed 就会
+	 *      相对那个祖先定位而不是视口，面板会被裁掉或压到内容下面。
+	 *      → 初始化时把阅读器节点移到 <body> 末尾，彻底脱离内容容器。
+	 *
+	 * 移到 body 之后它不再随 swup 容器一起被替换，所以每次进入简历页都要先清掉
+	 * 上一次的实例；document 级监听则只绑一次，避免重复进入后叠加。
+	 */
+	let docListenersBound = false;
 
-		// onclick 赋值天然幂等，Swup 切页脚本重跑也不会叠加监听
-		openBtn.onclick = open;
-		viewer.querySelectorAll<HTMLElement>("[data-pdf-close]").forEach((node) => {
-			node.onclick = close;
+	function bindDocumentListenersOnce() {
+		if (docListenersBound) return;
+		docListenersBound = true;
+
+		// 事件委托：按钮无论何时被替换、克隆、重渲染都能命中
+		document.addEventListener("click", (event) => {
+			const viewer = document.querySelector<HTMLElement>("[data-pdf-viewer]");
+			if (!viewer) return;
+			const target = event.target as HTMLElement | null;
+			if (!target) return;
+
+			const opener = target.closest<HTMLElement>("[data-pdf-open]");
+			if (opener) {
+				event.preventDefault();
+				const raw = opener.getAttribute("data-pdf-page");
+				openViewer(viewer, raw !== null && raw !== "" ? Number(raw) : undefined);
+				return;
+			}
+			const closer = target.closest<HTMLElement>("[data-pdf-close]");
+			if (closer && viewer.contains(closer)) {
+				event.preventDefault();
+				closeViewer(viewer);
+			}
 		});
-		document.onkeydown = (event) => {
-			if (event.key === "Escape" && viewer.classList.contains("is-open")) close();
-		};
+
+		// 键盘：Esc 关闭，←/→ 翻页，+/- 缩放，0 适应宽度
+		document.addEventListener("keydown", (event) => {
+			const viewer = document.querySelector<HTMLElement>("[data-pdf-viewer]");
+			if (!viewer || !viewer.classList.contains("is-open")) return;
+			switch (event.key) {
+				case "Escape":
+					closeViewer(viewer);
+					break;
+				case "ArrowLeft":
+				case "PageUp":
+					event.preventDefault();
+					stepViewerPage(viewer, -1);
+					break;
+				case "ArrowRight":
+				case "PageDown":
+					event.preventDefault();
+					stepViewerPage(viewer, 1);
+					break;
+				case "+":
+				case "=":
+					stepViewerZoom(viewer, 1);
+					break;
+				case "-":
+				case "_":
+					stepViewerZoom(viewer, -1);
+					break;
+				case "0":
+					resetViewerZoom(viewer);
+					break;
+			}
+		});
 	}
 
-	initPdfViewer();
-	document.addEventListener("swup:page:view", initPdfViewer);
+	function initResumeViewer() {
+		// 清掉上一次挂到 body 的旧阅读器，避免多次进入简历页后出现多个实例
+		document.querySelectorAll<HTMLElement>("body > [data-pdf-viewer]").forEach((node) => node.remove());
+
+		const viewer = document.querySelector<HTMLElement>("[data-pdf-viewer]");
+		if (!viewer) return;
+
+		// 移出内容容器，避免祖先的 transform/filter 把 fixed 定位困住
+		if (viewer.parentElement !== document.body) {
+			document.body.appendChild(viewer);
+		}
+
+		const body = viewer.querySelector<HTMLElement>("[data-pdf-body]");
+		const figures = Array.from(viewer.querySelectorAll<HTMLElement>("[data-pdf-figure]"));
+		const currentEl = viewer.querySelector<HTMLElement>("[data-pdf-current]");
+		const zoomLabel = viewer.querySelector<HTMLElement>("[data-pdf-zoom-label]");
+		const prevBtn = viewer.querySelector<HTMLButtonElement>("[data-pdf-prev]");
+		const nextBtn = viewer.querySelector<HTMLButtonElement>("[data-pdf-next]");
+		if (!body || figures.length === 0) return;
+
+		let zoom = 1;
+		let current = 0;
+		let scrollRaf = 0;
+
+		const applyZoom = () => {
+			body.style.setProperty("--pdf-zoom", String(zoom));
+			if (zoomLabel) zoomLabel.textContent = zoom === 1 ? "适应宽度" : `${Math.round(zoom * 100)}%`;
+		};
+
+		const setCurrent = (index: number, scroll = true) => {
+			current = Math.max(0, Math.min(figures.length - 1, index));
+			if (currentEl) currentEl.textContent = String(current + 1);
+			if (prevBtn) prevBtn.disabled = current === 0;
+			if (nextBtn) nextBtn.disabled = current === figures.length - 1;
+			if (scroll) {
+				const top = figures[current]?.offsetTop ?? 0;
+				body.scrollTo({ top: Math.max(0, top - 24), behavior: "smooth" });
+			}
+		};
+
+		const stepZoom = (dir: 1 | -1) => {
+			const idx = ZOOM_STEPS.findIndex((z) => Math.abs(z - zoom) < 0.01);
+			zoom = ZOOM_STEPS[Math.max(0, Math.min(ZOOM_STEPS.length - 1, (idx === -1 ? 3 : idx) + dir))];
+			applyZoom();
+		};
+
+		// 把实例状态挂到元素上，供 document 级委托调用
+		(viewer as any).__open = (pageIndex?: number) => {
+			viewer.classList.add("is-open");
+			viewer.setAttribute("aria-hidden", "false");
+			document.documentElement.classList.add("pipi-resume-open");
+			window.setTimeout(() => {
+				setCurrent(typeof pageIndex === "number" ? pageIndex : current, true);
+			}, 60);
+		};
+		(viewer as any).__close = () => {
+			viewer.classList.remove("is-open");
+			viewer.setAttribute("aria-hidden", "true");
+			document.documentElement.classList.remove("pipi-resume-open");
+		};
+		(viewer as any).__stepPage = (dir: number) => setCurrent(current + dir);
+		(viewer as any).__stepZoom = (dir: 1 | -1) => stepZoom(dir);
+		(viewer as any).__resetZoom = () => { zoom = 1; applyZoom(); };
+
+		const zoomIn = viewer.querySelector<HTMLButtonElement>("[data-pdf-zoom-in]");
+		const zoomOut = viewer.querySelector<HTMLButtonElement>("[data-pdf-zoom-out]");
+		const zoomFit = viewer.querySelector<HTMLButtonElement>("[data-pdf-zoom-fit]");
+		if (zoomIn) zoomIn.onclick = () => stepZoom(1);
+		if (zoomOut) zoomOut.onclick = () => stepZoom(-1);
+		if (zoomFit) zoomFit.onclick = () => { zoom = 1; applyZoom(); };
+		if (prevBtn) prevBtn.onclick = () => setCurrent(current - 1);
+		if (nextBtn) nextBtn.onclick = () => setCurrent(current + 1);
+
+		body.onscroll = () => {
+			if (scrollRaf) return;
+			scrollRaf = window.requestAnimationFrame(() => {
+				scrollRaf = 0;
+				const mid = body.scrollTop + body.clientHeight * 0.4;
+				let next = 0;
+				figures.forEach((fig, i) => {
+					if (fig.offsetTop <= mid) next = i;
+				});
+				if (next !== current) setCurrent(next, false);
+			});
+		};
+
+		applyZoom();
+		setCurrent(0, false);
+		bindDocumentListenersOnce();
+	}
+
+	/** document 级委托通过元素上的实例方法操作，避免闭包持有过期节点 */
+	function openViewer(viewer: HTMLElement, pageIndex?: number) {
+		(viewer as any).__open?.(pageIndex);
+	}
+	function closeViewer(viewer: HTMLElement) {
+		(viewer as any).__close?.();
+	}
+	function stepViewerPage(viewer: HTMLElement, dir: number) {
+		(viewer as any).__stepPage?.(dir);
+	}
+	function stepViewerZoom(viewer: HTMLElement, dir: 1 | -1) {
+		(viewer as any).__stepZoom?.(dir);
+	}
+	function resetViewerZoom(viewer: HTMLElement) {
+		(viewer as any).__resetZoom?.();
+	}
+
+	/** 复制微信号 */
+	function initCopyButtons() {
+		document.querySelectorAll<HTMLElement>("[data-copy]").forEach((btn) => {
+			if (btn.dataset.bound === "1") return;
+			btn.dataset.bound = "1";
+			btn.addEventListener("click", async () => {
+				const value = btn.dataset.copy || "";
+				try {
+					await navigator.clipboard.writeText(value);
+					const label = btn.querySelector(".resume-contacts__label");
+					if (label) {
+						const prev = label.textContent;
+						label.textContent = "已复制";
+						window.setTimeout(() => { label.textContent = prev; }, 1400);
+					}
+				} catch {
+					/* 剪贴板不可用时保持原样 */
+				}
+			});
+		});
+	}
+
+	/**
+	 * 页内标签切换：我的简历 / 项目经历
+	 * --------------------------------------------------------------------------
+	 * 用 document 事件委托绑定，Swup 替换 DOM 后不需要重新绑定。
+	 * 选中项写进 sessionStorage，刷新页面后仍停在原标签。
+	 */
+	const RESUME_TAB_KEY = "pipi:resume:tab";
+
+	function applyResumeTab(name: string) {
+		const tabs = document.querySelectorAll<HTMLElement>("[data-resume-tab]");
+		const panes = document.querySelectorAll<HTMLElement>("[data-resume-pane]");
+		if (!tabs.length || !panes.length) return;
+		tabs.forEach((tab) => {
+			const on = tab.dataset.resumeTab === name;
+			tab.classList.toggle("is-active", on);
+			if (on) tab.setAttribute("aria-current", "page");
+			else tab.removeAttribute("aria-current");
+		});
+		panes.forEach((pane) => {
+			pane.hidden = pane.dataset.resumePane !== name;
+		});
+		try {
+			sessionStorage.setItem(RESUME_TAB_KEY, name);
+		} catch {
+			/* 隐私模式下 sessionStorage 不可写，忽略即可 */
+		}
+	}
+
+	function initResumeTabs() {
+		if (!document.querySelector("[data-resume-tab]")) return;
+		let saved = "resume";
+		try {
+			const stored = sessionStorage.getItem(RESUME_TAB_KEY);
+			if (stored === "resume" || stored === "projects") saved = stored;
+		} catch {
+			/* ignore */
+		}
+		// 支持 /resume/#projects 直接落到项目经历
+		if (window.location.hash === "#projects") saved = "projects";
+		applyResumeTab(saved);
+	}
+
+	document.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement | null;
+		const tab = target?.closest<HTMLElement>("[data-resume-tab]");
+		if (!tab) return;
+		const name = tab.dataset.resumeTab;
+		if (name) applyResumeTab(name);
+	});
+
+	function initResumePage() {
+		initResumeViewer();
+		initCopyButtons();
+		initResumeTabs();
+	}
+
+	initResumePage();
+	document.addEventListener("swup:page:view", initResumePage);
+	document.addEventListener("swup:content:replace", initResumePage);
+	document.addEventListener("astro:page-load", initResumePage);
 </script>

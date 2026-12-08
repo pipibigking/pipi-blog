@@ -9,6 +9,8 @@
     font-size: min(var(--banner-title-size, 3rem), 10vw);
     /* 独立字体设置，通过 fontConfig.bannerTitleFont 配置 */
     font-family: var(--font-banner-title, inherit);
+    /* 收紧字距：大字号下默认字距会显得松散，-0.02em 让标题更像一个整体 */
+    letter-spacing: -0.02em;
 }
 
 .banner-subtitle {

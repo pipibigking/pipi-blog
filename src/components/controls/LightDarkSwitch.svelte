@@ -149,33 +149,30 @@ onMount(() => {
             <Icon icon="material-symbols:dark-mode-outline-rounded" class="text-[1.25rem]"></Icon>
         </div>
     </button>
-    <div class="absolute transition float-panel top-11 -right-2 pt-5 z-50 {open ? '' : 'float-panel-closed'}" role="menu" aria-label="Light/Dark Mode">
-        <DropdownPanel>
+    <div class="absolute float-panel ui-menu-anchor {open ? '' : 'float-panel-closed'}" role="menu" aria-label="Light/Dark Mode">
+        <DropdownPanel title="外观" icon="material-symbols:palette-outline-rounded">
             <DropdownItem
                 role="menuitem"
                 isActive={mode === LIGHT_MODE}
-                isLast={false}
+                icon="material-symbols:wb-sunny-outline-rounded"
                 onclick={() => switchScheme(LIGHT_MODE)}
             >
-                <Icon icon="material-symbols:wb-sunny-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
                 {i18n(I18nKey.lightMode)}
             </DropdownItem>
             <DropdownItem
                 role="menuitem"
                 isActive={mode === DARK_MODE}
-                isLast={false}
+                icon="material-symbols:dark-mode-outline-rounded"
                 onclick={() => switchScheme(DARK_MODE)}
             >
-                <Icon icon="material-symbols:dark-mode-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
                 {i18n(I18nKey.darkMode)}
             </DropdownItem>
             <DropdownItem
                 role="menuitem"
                 isActive={mode === SYSTEM_MODE}
-                isLast={true}
+                icon="material-symbols:brightness-auto-outline-rounded"
                 onclick={() => switchScheme(SYSTEM_MODE)}
             >
-                <Icon icon="material-symbols:brightness-auto-outline-rounded" class="text-[1.25rem] mr-3"></Icon>
                 {i18n(I18nKey.systemMode)}
             </DropdownItem>
         </DropdownPanel>

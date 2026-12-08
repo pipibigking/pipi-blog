@@ -57,39 +57,32 @@ html[data-site-theme="pure"] #pure-navbar {
 	-webkit-tap-highlight-color: transparent;
 }
 
+/* 导航条只有一种形态：始终是实底毛玻璃胶囊。
+ * 之前有「未滚动 = 透明无边框 / 滚动后 = 实底 + 阴影 + 模糊」两套样式，
+ * 滚动到 12px 阈值时整条导航的边框、底色、阴影、模糊同时翻转，
+ * 观感上就是「样式在切换」。现在固定为实底，滚动只保留顶部进度线。 */
 html[data-site-theme="pure"] #pure-navbar .pure-navbar__bar {
 	position: relative;
 	pointer-events: auto;
 	display: flex;
 	align-items: center;
 	gap: 0.6rem;
-	width: var(--pure-header-width, min(100%, 70rem));
+	width: min(100%, var(--pure-header-width, 70rem));
 	min-height: 2.5rem;
 	padding: 0.3rem 0.45rem 0.3rem 0.7rem;
-	border: 1px solid transparent;
+	border: 1px solid color-mix(in oklab, var(--line-divider) 82%, transparent);
 	border-radius: 1rem;
-	background: transparent;
-	transition:
-		width 360ms cubic-bezier(0.22, 1, 0.36, 1),
-		padding 360ms cubic-bezier(0.22, 1, 0.36, 1),
-		background-color 220ms ease,
-		border-color 220ms ease,
-		box-shadow 220ms ease;
-}
-
-html[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
-	width: max(calc(var(--pure-header-width, 70rem) * 0.84), min(100%, 46rem));
-	padding: 0.25rem 0.4rem 0.25rem 0.65rem;
-	border-color: color-mix(in oklab, var(--line-divider) 82%, transparent);
 	background: color-mix(in oklab, var(--page-bg) 88%, transparent);
 	box-shadow:
 		0 14px 34px -18px rgb(15 23 42 / 0.28),
 		0 3px 10px -4px rgb(15 23 42 / 0.08);
 	backdrop-filter: blur(16px) saturate(1.06);
 	-webkit-backdrop-filter: blur(16px) saturate(1.06);
+	/* 不再有任何随滚动变化的属性，因此也不需要过渡 */
+	transition: none;
 }
 
-html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
+html.dark[data-site-theme="pure"] #pure-navbar .pure-navbar__bar {
 	box-shadow:
 		0 14px 34px -16px rgb(0 0 0 / 0.62),
 		0 2px 8px -3px rgb(0 0 0 / 0.4);
@@ -98,8 +91,9 @@ html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
 /* ---------- 品牌 ---------- */
 #pure-navbar .pure-brand {
 	display: inline-flex;
-	flex: 0 1 auto;
-	min-width: 0;
+	/* 品牌永不压缩：昵称被截成「屁屁…」说明它在和导航抢空间，
+	 * 但品牌只有两三个字，让它保持完整、让中间导航去收缩更合理。 */
+	flex: 0 0 auto;
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.3rem 0.55rem 0.3rem 0.2rem;
@@ -219,12 +213,74 @@ html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
 	left: 50%;
 	transform: translateX(-50%);
 	min-width: 10.5rem;
-	padding: 0.35rem;
-	border: 1px solid var(--line-divider);
-	border-radius: 0.85rem;
-	background: var(--page-bg);
-	box-shadow: 0 18px 40px -20px rgb(15 23 42 / 0.32);
+	padding: 0.4rem;
+	border: 1px solid color-mix(in oklab, var(--line-divider) 90%, transparent);
+	border-radius: 1rem;
+	background: color-mix(in oklab, var(--page-bg) 96%, transparent);
+	box-shadow:
+		0 22px 48px -22px rgb(15 23 42 / 0.34),
+		0 4px 12px -6px rgb(15 23 42 / 0.12);
+	backdrop-filter: blur(18px) saturate(1.08);
+	-webkit-backdrop-filter: blur(18px) saturate(1.08);
 	font-size: 0.875rem;
+	/* details 展开是瞬时的，这里用入场动画补出「浮出」的质感 */
+	transform-origin: 50% 0;
+	animation: pure-menu-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+#pure-navbar .pure-nav__group:last-child > .pure-nav__menu {
+	transform-origin: 100% 0;
+	animation-name: pure-menu-in-right;
+}
+
+@keyframes pure-menu-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(-0.4rem) scale(0.94);
+		filter: blur(4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateX(-50%) translateY(0) scale(1);
+		filter: blur(0);
+	}
+}
+
+@keyframes pure-menu-in-right {
+	from {
+		opacity: 0;
+		transform: translateY(-0.4rem) scale(0.94);
+		filter: blur(4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		filter: blur(0);
+	}
+}
+
+/* 菜单项依次浮现：每项延迟 28ms，形成轻微的错落感 */
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a {
+	animation: pure-menu-item-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(1) { animation-delay: 20ms; }
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(2) { animation-delay: 48ms; }
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(3) { animation-delay: 76ms; }
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(4) { animation-delay: 104ms; }
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(5) { animation-delay: 132ms; }
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(6) { animation-delay: 160ms; }
+#pure-navbar .pure-nav__group[open] > .pure-nav__menu > a:nth-child(n + 7) { animation-delay: 188ms; }
+
+@keyframes pure-menu-item-in {
+	from {
+		opacity: 0;
+		transform: translateY(-0.25rem);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
 }
 
 #pure-navbar .pure-nav__menu::before {
@@ -237,21 +293,57 @@ html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
 }
 
 #pure-navbar .pure-nav__menu a {
-	display: block;
-	padding: 0.5rem 0.65rem;
-	border-radius: 0.5rem;
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.52rem 0.7rem 0.52rem 0.8rem;
+	border-radius: 0.65rem;
 	color: var(--text-color);
 	text-decoration: none;
 	white-space: nowrap;
+	transition:
+		color 160ms ease,
+		background-color 160ms ease,
+		transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 悬浮时左侧浮出主题色小圆点，并轻微右移 */
+#pure-navbar .pure-nav__menu a::before {
+	content: "";
+	position: absolute;
+	left: 0.28rem;
+	top: 50%;
+	width: 0.28rem;
+	height: 0.28rem;
+	border-radius: 999px;
+	background: var(--primary);
+	opacity: 0;
+	transform: translateY(-50%) scale(0.4);
+	transition:
+		opacity 180ms ease,
+		transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #pure-navbar .pure-nav__menu a:hover {
-	background: color-mix(in oklab, var(--text-color) 6%, transparent);
+	background: color-mix(in oklab, var(--primary) 9%, transparent);
+	color: var(--primary);
+	transform: translateX(0.14rem);
+}
+
+#pure-navbar .pure-nav__menu a:hover::before {
+	opacity: 1;
+	transform: translateY(-50%) scale(1);
 }
 
 #pure-navbar .pure-nav__menu a.is-current {
 	color: var(--primary);
-	background: color-mix(in oklab, var(--primary) 8%, transparent);
+	background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+#pure-navbar .pure-nav__menu a.is-current::before {
+	opacity: 1;
+	transform: translateY(-50%) scale(1);
 }
 
 /* ---------- 右侧按钮 ---------- */
@@ -347,22 +439,48 @@ html.dark[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
 	align-items: center;
 }
 
-/* BGM 开关：播放中显示音符，暂停后显示静音音符 */
+/* BGM 开关：播放中显示跳动的音符，暂停后显示静音音符。
+ * 之前的规则写反了（data-playing="true" 时显示 off 图标），导致
+ * 「打开音乐反而显示关闭」，这里纠正为「图标 = 当前状态」。 */
 #pure-navbar .pure-music-icon-off {
 	display: none;
 }
 
 #pure-navbar .pure-music-btn[data-playing="true"] .pure-music-icon-on {
-	display: none;
+	display: block;
 }
 
 #pure-navbar .pure-music-btn[data-playing="true"] .pure-music-icon-off {
-	display: block;
+	display: none;
 }
 
 #pure-navbar .pure-music-btn[data-playing="true"] {
 	color: var(--primary);
-	background: color-mix(in oklab, var(--primary) 8%, transparent);
+	background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+#pure-navbar .pure-music-btn[data-playing="true"] .pure-music-icon-on {
+	animation: pure-music-beat 1.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+	transform-origin: 50% 80%;
+}
+
+@keyframes pure-music-beat {
+	0%,
+	100% {
+		transform: translateY(0) rotate(0deg) scale(1);
+	}
+	18% {
+		transform: translateY(-1.5px) rotate(-7deg) scale(1.08);
+	}
+	36% {
+		transform: translateY(0) rotate(5deg) scale(1);
+	}
+	54% {
+		transform: translateY(-1px) rotate(-4deg) scale(1.05);
+	}
+	72% {
+		transform: translateY(0) rotate(0deg) scale(1);
+	}
 }
 
 #pure-navbar .pure-menu-btn {
@@ -527,9 +645,7 @@ html[data-site-theme="pure"] #pure-navbar .float-panel {
 		padding-top: 0.65rem;
 	}
 
-	html[data-site-theme="pure"] #pure-navbar .pure-navbar__bar,
-	html[data-site-theme="pure"] #pure-navbar.is-scrolled .pure-navbar__bar {
-		width: var(--pure-header-width, min(100%, 70rem));
+	html[data-site-theme="pure"] #pure-navbar .pure-navbar__bar {
 		min-height: 2.7rem;
 		padding: 0.28rem 0.35rem 0.28rem 0.55rem;
 		border-color: color-mix(in oklab, var(--line-divider) 86%, transparent);

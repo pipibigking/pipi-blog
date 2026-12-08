@@ -112,7 +112,7 @@ const isConfigured = !!uid;
               </div>
             </div>
 
-            <FavoritesGrid client:load items={videos} {folders} />
+            <FavoritesGrid client:load items={videos} {folders} {uid} cacheFetchedAt={cached.fetchedAt} />
           </>
         )}
       </div>

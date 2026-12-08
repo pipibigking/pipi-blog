@@ -33,8 +33,12 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 				class="absolute inset-0 z-15 overflow-hidden pointer-events-none transition-opacity duration-500 ease-in-out opacity-0"
 			>
 				<!-- 双层 video 交叉淡入，切换时不会闪白 -->
-				<video id="bg-player-video-a" preload="auto" playsinline class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
-				<video id="bg-player-video-b" preload="auto" playsinline class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
+				{/* preload="none"：两个 video 标签各 preload="auto" 会在首屏就拉取 46MB 的视频，
+				     直接挤占首屏带宽、把 FCP/LCP 往后推。改为不预加载，由脚本在需要播放时
+				     显式 setAttribute("src") + load() —— BackgroundPlayer 本来就是这么做的，
+				     所以这里只是去掉浏览器额外的预取行为。 */}
+				<video id="bg-player-video-a" preload="none" playsinline class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
+				<video id="bg-player-video-b" preload="none" playsinline class="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-700 ease-in-out"></video>
 			</div>
 
 			<!-- 左右切换按钮：常驻在视频层左右两侧 -->
@@ -57,11 +61,26 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 				</div>
 			)}
 
-			<!-- 视频信息角标 -->
-			<div id="bg-player-info" class="absolute bottom-4 left-4 z-20 rounded-lg bg-black/45 text-white text-xs px-3 py-1.5 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2">
-				<Icon is:inline name="material-symbols:movie-outline" class="text-[1rem]" />
-				<span id="bg-player-name"></span>
+			<!-- 视频信息角标（左下） -->
+			<div id="bg-player-info" class="absolute bottom-4 left-4 z-20 flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300">
+				<div class="rounded-full bg-black/45 text-white text-xs px-3 py-1.5 backdrop-blur-sm flex items-center gap-2">
+					<Icon is:inline name="material-symbols:movie-outline" class="text-[1rem]" />
+					<span id="bg-player-name"></span>
+				</div>
 			</div>
+
+			<!-- 沉浸观看入口（右下）：与左侧角标对称，位置固定在视频右下角，
+			     不再挤在角标右边，视觉上更像一个独立的「进入影院」动作。 -->
+			<button
+				id="bg-theater-btn"
+				type="button"
+				class="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all duration-200 hover:bg-black/60 active:scale-95 cursor-pointer"
+				title="沉浸观看"
+				aria-label="沉浸观看"
+			>
+				<Icon is:inline name="material-symbols:theaters-rounded" class="text-[1.05rem]" />
+				<span>沉浸观看</span>
+			</button>
 
 			<div
 				id="bg-player-toast"
@@ -97,11 +116,20 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 
 		if (!videoA || !videoB) return;
 
+		// 幂等守卫：本脚本用 define:vars 写成 is:inline，Astro 会丢弃自定义属性，
+		// 因此 Swup 每次切页都会重跑它。若 #bg-player 常驻在 DOM 里，
+		// 重复执行会给同一对 <video> 叠加 ended / error 监听，
+		// 表现为「播完一次跳两首」。用元素身份做一次去重。
+		if (window.__bgPlayerRoot === videoA) return;
+		window.__bgPlayerRoot = videoA;
+
 		var CYCLE_KEY = "rainzt.bg-player.cycle-mode.v1";
 		// v2：默认有声，用户此前存下的 off 不再生效（老键 v1 作废）
 		var SOUND_KEY = "rainzt.bg-player.sound.v2";
+		// 音量统一走全站通道 window.__pipiVolume（与音乐、影院播放器同一通道）
+		var volumeChannel = window.__pipiVolume || null;
 		var isPlaying = false;
-		var isMuted = false;
+		var isMuted = volumeChannel ? volumeChannel.isMuted() : false;
 		var currentIndex = 0;
 		var activeVideo = videoA;
 		var idleVideo = videoB;
@@ -114,10 +142,28 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 		try {
 			var stored = localStorage.getItem(CYCLE_KEY);
 			if (stored === "loop" || stored === "next") currentCycle = stored;
-			// 声音偏好：默认有声，用户可在设置面板关闭
-			var storedSound = localStorage.getItem(SOUND_KEY);
-			if (storedSound === "on" || storedSound === "off") isMuted = storedSound === "off";
+			// 声音偏好：仅在音量通道不可用时才读旧键，避免两套音量互相打架
+			if (!volumeChannel) {
+				var storedSound = localStorage.getItem(SOUND_KEY);
+				if (storedSound === "on" || storedSound === "off") isMuted = storedSound === "off";
+			}
 		} catch (e) {}
+
+		function applyVolumeToVideos() {
+			var v = volumeChannel ? volumeChannel.get() : (isMuted ? 0 : 0.7);
+			videoA.volume = v;
+			videoB.volume = v;
+			videoA.muted = v === 0;
+			videoB.muted = v === 0;
+			isMuted = v === 0;
+		}
+
+		if (volumeChannel) {
+			window.addEventListener("pipi:volume", function (e) {
+				applyVolumeToVideos();
+				emitState();
+			});
+		}
 
 		function showToast() {
 			if (!toast) return;
@@ -146,12 +192,23 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 			document.documentElement.toggleAttribute("data-bg-video-playing", isPlaying);
 			if (sideControls) sideControls.style.opacity = isPlaying ? "1" : "0";
 			var info = document.getElementById("bg-player-info");
-			if (info) info.style.opacity = isPlaying ? "1" : "0";
+			if (info) {
+				info.style.opacity = isPlaying ? "1" : "0";
+				// 隐藏时同时收起可见性，避免「透明但仍可点击」的幽灵按钮
+				info.style.visibility = isPlaying ? "visible" : "hidden";
+			}
+			// 右下角的沉浸观看入口跟随同一套显隐逻辑
+			var theater = document.getElementById("bg-theater-btn");
+			if (theater) {
+				theater.style.opacity = isPlaying ? "1" : "0";
+				theater.style.visibility = isPlaying ? "visible" : "hidden";
+				theater.style.pointerEvents = isPlaying ? "auto" : "none";
+			}
 			emitState();
 		}
 
 		function playVideo(video, src) {
-			video.muted = isMuted;
+			applyVolumeToVideos();
 			if (video.getAttribute("src") !== src) video.setAttribute("src", src);
 			video.currentTime = 0;
 			return video.play();
@@ -295,11 +352,70 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 		}
 
 		function setSound(on) {
+			if (volumeChannel) {
+				// 统一音量通道：开声恢复到最近一次非零音量，关声即静音
+				volumeChannel.set(on ? (volumeChannel.getLast() || 0.7) : 0);
+				return;
+			}
 			isMuted = !on;
 			videoA.muted = isMuted;
 			videoB.muted = isMuted;
 			try { localStorage.setItem(SOUND_KEY, on ? "on" : "off"); } catch (e) {}
 			emitState();
+		}
+
+		// 沉浸观看：把当前背景视频交给全局影院播放器，
+		// 关闭后把进度 / 倍速还回背景视频并按原状态续播。
+		function openTheater() {
+			var api = window.__pipiTheater;
+			if (!api || typeof api.open !== "function") return;
+			var wasPlaying = isPlaying;
+			var startAt = 0;
+			try { startAt = activeVideo.currentTime || 0; } catch (e) {}
+
+			// 影院与背景视频同时出声会叠成两条音轨，先把背景视频静音暂停
+			videoA.pause();
+			videoB.pause();
+
+			// 播放列表：影院里左右切换时，背景播放器跟着换轨，
+			// 这样关闭影院后回到首页看到的就是刚才在影院里看的那一支。
+			var theaterList = urlList.map(function (src, i) {
+				return { src: src, title: nameList[i] || ("Video " + (i + 1)) };
+			});
+
+			api.open({
+				src: urlList[currentIndex],
+				title: nameList[currentIndex] || ("Video " + (currentIndex + 1)),
+				currentTime: startAt,
+				muted: isMuted,
+				rate: 1,
+				playlist: theaterList,
+				playlistIndex: currentIndex,
+				onTrackChange: function (nextIndex) {
+					// 影院内换轨：同步背景播放器的当前索引与轨道名，但不重新播放背景视频
+					currentIndex = nextIndex;
+					updateTrackInfo();
+					emitState();
+				},
+				onClose: function (snapshot) {
+					try {
+						if (snapshot && typeof snapshot.currentTime === "number") {
+							activeVideo.currentTime = snapshot.currentTime;
+						}
+						if (snapshot && typeof snapshot.rate === "number") {
+							activeVideo.playbackRate = snapshot.rate;
+						}
+					} catch (e) {}
+					// 影院里可能换过轨：把背景视频切到影院最后播放的那一支
+					if (activeVideo.getAttribute("src") !== urlList[currentIndex]) {
+						switchTrack(currentIndex);
+						return;
+					}
+					if (wasPlaying && isPlaying) {
+						activeVideo.play().catch(function () {});
+					}
+				}
+			});
 		}
 
 		// 赋值式桥接：Navbar 面板调用；赋值会覆盖旧函数，切页/重复执行都不会累积监听器
@@ -313,10 +429,18 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 				case "track": switchTrack(Number(data)); break;
 				case "cycle": setCycle(data); break;
 				case "sound": setSound(data === "on"); break;
+				case "theater": openTheater(); break;
 			}
 		};
 		window.__bgPlayerState = function () {
-			return { playing: isPlaying, index: currentIndex, cycle: currentCycle, muted: isMuted };
+			return {
+				playing: isPlaying,
+				index: currentIndex,
+				cycle: currentCycle,
+				muted: isMuted,
+				names: nameList,
+				total: urlList.length
+			};
 		};
 
 		// 壁纸模式变化时若正在播放则停止
@@ -333,10 +457,11 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 		videoB.addEventListener("playing", function () { errorCount = 0; });
 		if (prevBtn) prevBtn.addEventListener("click", function () { switchTrack(prevIndex()); });
 		if (nextBtn) nextBtn.addEventListener("click", function () { switchTrack(pickIndex(currentIndex)); });
+		var theaterBtn = document.getElementById("bg-theater-btn");
+		if (theaterBtn) theaterBtn.addEventListener("click", openTheater);
 
 		updateTrackInfo();
-		videoA.muted = isMuted;
-		videoB.muted = isMuted;
+		applyVolumeToVideos();
 		activeVideo.setAttribute("src", urlList[currentIndex]);
 		activeVideo.load();
 		emitState();

@@ -7,7 +7,9 @@ import UmamiMetrics from "@components/analytics/UmamiMetrics.astro";
 import ChangelogManager from "@components/features/ChangelogManager.astro";
 import FancyboxManager from "@components/features/FancyboxManager.astro";
 import FontSetup from "@components/features/FontSetup.astro";
+import ImmersiveVideoPlayer from "@components/features/ImmersiveVideoPlayer.astro";
 import MusicManager from "@components/features/MusicManager.astro";
+import VolumeChannel from "@components/features/VolumeChannel.astro";
 import SakuraEffect from "@components/features/SakuraEffect.astro";
 import WalineManager from "@components/features/WalineManager.astro";
 import WelcomeToast from "@components/features/WelcomeToast.astro";
@@ -411,9 +413,18 @@ const canonicalUrl = new URL(
       const WALLPAPER_FULLSCREEN = "fullscreen";
       const WALLPAPER_OVERLAY = "overlay";
       const WALLPAPER_NONE = "none";
-      const wallpaperMode = isWallpaperSwitchable
+      const storedWallpaperMode = isWallpaperSwitchable
         ? localStorage.getItem("wallpaperMode") || defaultWallpaperMode
         : defaultWallpaperMode;
+      // 壁纸效果已精简为「全屏」与「透明」两种，历史遗留的 banner / none
+      // 统一迁移到 fullscreen，避免老访客看到已下线的布局。
+      const wallpaperMode =
+        storedWallpaperMode === WALLPAPER_BANNER || storedWallpaperMode === WALLPAPER_NONE
+          ? WALLPAPER_FULLSCREEN
+          : storedWallpaperMode;
+      if (wallpaperMode !== storedWallpaperMode) {
+        try { localStorage.setItem("wallpaperMode", wallpaperMode); } catch (_) {}
+      }
 
       // 设置data-wallpaper-mode属性
       document.documentElement.setAttribute(
@@ -641,6 +652,8 @@ const canonicalUrl = new URL(
     {shouldShowTopHighlight && <div class="top-gradient-highlight" />}
     <div id="page-background-decoration" aria-hidden="true"></div>
     <ConfigCarrier />
+    <!-- 全站统一音量通道：音乐 / 背景视频 / 影院播放器共用同一个音量 -->
+    <VolumeChannel />
     <MusicManager />
     <slot />
 
@@ -656,6 +669,8 @@ const canonicalUrl = new URL(
     <FancyboxManager />
     <ChangelogManager />
     <WalineManager />
+    <!-- 全局沉浸式影院播放器：首页背景视频与文章内嵌视频共用 -->
+    <ImmersiveVideoPlayer />
   </body>
 </html>
 
@@ -1103,17 +1118,19 @@ function disableAnimation() {
     window.scrollTo({ top: pageOneTop, left: 0, behavior });
   };
 
-  // Swup 的多个钩子都会请求滚动定位；只保留最近一次请求，并压缩为两次即时校正。
-  // 之前的 0/80/220/500/900ms 五次 window.scrollTo 会在切页后反复拉动视口，
-  // 正是“顿一下、上下震动”的主要来源。
+  // Swup 的多个钩子都会请求滚动定位；这里把整轮切页压缩成「内容替换后的两次即时校正」。
+  // 早期版本在 visit:start / scroll:top / content:scroll / page:view / visit:end
+  // 各排一次 0/120ms 的 window.scrollTo，五个钩子叠加会在切页后反复拉动视口，
+  // 正是「顿一下、上下震动」的主要来源。
+  // 现在：visit:start 只记录目标路径，page:view 统一执行一次（当前帧 + 下一帧校正）。
   let pageScrollScheduleId = 0;
-  let pageScrollTimers: number[] = [];
+  let pageScrollFrames: number[] = [];
   // 用户主动滚动检测：切页后的校正若仍在执行，用户一旦自己滚动
   // （滚轮/触摸/翻页键），就取消剩余校正，避免把用户拉回页首壁纸位置。
   let userScrollCancel: (() => void) | null = null;
   const clearScrollTimers = () => {
-    pageScrollTimers.forEach((timer) => window.clearTimeout(timer));
-    pageScrollTimers = [];
+    pageScrollFrames.forEach((frame) => window.cancelAnimationFrame(frame));
+    pageScrollFrames = [];
   };
   const clearScrollCancelListeners = () => {
     if (userScrollCancel) userScrollCancel();
@@ -1128,7 +1145,6 @@ function disableAnimation() {
     clearScrollCancelListeners();
     clearScrollTimers();
     const scheduleId = ++pageScrollScheduleId;
-    const delays = [0, 120];
     // 切页期间强制瞬时定位；平滑滚动会和 Swup 的淡入淡出叠加成抖动
     const scrollBehavior: ScrollBehavior = behavior === "smooth" ? "auto" : behavior;
 
@@ -1154,20 +1170,23 @@ function disableAnimation() {
       window.removeEventListener("keydown", onKey);
     };
 
-    delays.forEach((delay, index) => {
-      const timer = window.setTimeout(() => {
-        if (cancelled || scheduleId !== pageScrollScheduleId) return;
-        if (!pathsEqual(window.location.pathname, pathname) || window.location.hash) return;
-        if (onlyIfAtTop && window.scrollY > 1) return;
-        scrollToPage(pathname, scrollBehavior);
-        // 最后一次校正完成后解绑用户滚动监听与定时器
-        if (index === delays.length - 1) {
-          pageScrollTimers = [];
-          clearScrollCancelListeners();
-        }
-      }, delay);
-      pageScrollTimers.push(timer);
+    const run = () => {
+      if (cancelled || scheduleId !== pageScrollScheduleId) return;
+      if (!pathsEqual(window.location.pathname, pathname) || window.location.hash) return;
+      if (onlyIfAtTop && window.scrollY > 1) return;
+      scrollToPage(pathname, scrollBehavior);
+    };
+
+    // 第一次：内容已替换、布局已稳定，立即落位。
+    run();
+    // 第二次：下一帧校正一次，覆盖图片/字体撑开高度导致的主内容区偏移。
+    // 之后再不校正，避免把用户的自然滚动拽回去。
+    const frame = requestAnimationFrame(() => {
+      run();
+      pageScrollFrames = [];
+      clearScrollCancelListeners();
     });
+    pageScrollFrames.push(frame);
   };
 
   const syncWallpaperWrapperClasses = (pathname = window.location.pathname) => {
@@ -1240,6 +1259,9 @@ function disableAnimation() {
     }
 
     // 由目标页面决定进入页面 0 还是页面 1。
+    // 这里只记录目标路径，真正的滚动定位统一交给 page:view：
+    // visit:start 阶段仍是旧 DOM，此刻定位会在内容替换后被新布局覆盖，
+    // 反而造成一次可见的上下跳动。
     window.swup.hooks.replace("scroll:top", (visit: { to: { url: string } }, args: { options: ScrollIntoViewOptions }) => {
       const targetPathname = (() => {
         try {
@@ -1248,13 +1270,13 @@ function disableAnimation() {
           return visit.to.url;
         }
       })();
-      scheduleScrollToPage(targetPathname, args.options.behavior ?? "auto");
+      pendingScrollPath = targetPathname;
       return true;
     });
 
     // Swup 的默认 content:scroll 会在内容替换后恢复缓存位置，
-    // 这会把没有首屏装饰的页面重新拉回页面 0。由目标路径统一决定页面 0/页面 1，
-    // 让“朋友圈”等页面在切换完成后稳定落到主内容区。
+    // 这会把没有首屏装饰的页面重新拉回页面 0。这里直接接管：
+    // 只记录目标路径，滚动由 page:view 一次性完成。
     window.swup.hooks.replace("content:scroll", (visit: any) => {
       const targetUrl = (() => {
         try {
@@ -1268,7 +1290,7 @@ function disableAnimation() {
         return true;
       }
 
-      scheduleScrollToPage(targetUrl.pathname, visit.scroll?.animate ? "smooth" : "auto");
+      pendingScrollPath = targetUrl.pathname;
       if (visit.scroll) visit.scroll.scrolledToContent = true;
       return true;
     });
@@ -1397,9 +1419,97 @@ function disableAnimation() {
       }
 
     });
+    // ── 切页卡顿根因修复（第二层）──────────────────────────────────
+    // @swup/scripts-plugin 在每次 content:replace 时执行：
+    //   document.querySelectorAll("script:not([data-swup-ignore-script])")
+    // 然后对每个命中项 createElement + 复制属性 + 复制 textContent + replaceWith。
+    // 实测（CDP 打点）：一次切页克隆执行 60+ 个内联脚本，主线程被占满约 400ms。
+    //
+    // 这些脚本绝大多数位于换页容器之外（head / 导航栏 / 侧栏外层 / 页脚），
+    // DOM 是常驻的、代码早就执行过，重跑纯属浪费。
+    //
+    // 这里在启动时一次性把「不在任何换页容器内」的脚本标记为忽略。
+    // 关键改动：标记只在首屏做一次，不再放在 visit:start 里每次切页都全文档扫描
+    // —— 之前那样做本身就是一次 O(脚本数) 的 DOM 查询与属性写入，白白加进切页路径。
+    const SWAP_CONTAINERS =
+      "#swup-container, #left-sidebar-dynamic, #right-sidebar-dynamic, #floating-toc-wrapper, #banner-overlay-container, #banner-dim-container";
+    const markPersistentScripts = () => {
+      document
+        .querySelectorAll<HTMLScriptElement>("script:not([data-swup-ignore-script])")
+        .forEach((script) => {
+          if (!script.closest(SWAP_CONTAINERS)) {
+            script.setAttribute("data-swup-ignore-script", "1");
+          }
+        });
+    };
+    markPersistentScripts();
+
+    // ── 切页卡顿根因修复（第三层）──────────────────────────────────
+    // @swup/head-plugin 的 updateHead 会在每次换页时，把当前 head 与新页面 head
+    // 的每个子节点做 outerHTML 字符串比较来决定增删。实测（CPU profile）这一个
+    // 函数就占 570–637ms —— 本站 head 里有大量图标 / 样式 / 预加载标签，
+    // 字符串拼接比较的开销被放大到不可接受。
+    //
+    // 站内所有页面共用同一份 head（同一套 CSS / 字体 / 图标），真正需要跨页同步的
+    // 只有 <title> 与 <html lang>。所以直接关掉 updateHead（见 astro.config.mjs），
+    // 在这里用两次 O(1) 的属性写入代替它。
+    window.swup.hooks.on("content:replace", (visit: { to: { document?: Document } }) => {
+      try {
+        const nextDoc = visit?.to?.document;
+        if (!nextDoc) return;
+        const nextTitle = nextDoc.querySelector("title")?.textContent;
+        if (nextTitle && document.title !== nextTitle) document.title = nextTitle;
+        const nextLang = nextDoc.documentElement?.getAttribute("lang");
+        if (nextLang) document.documentElement.setAttribute("lang", nextLang);
+      } catch {
+        /* 同步失败不影响切页 */
+      }
+    });
+
+    // ── 切页卡顿根因修复（第四层）──────────────────────────────────
+    // 关闭 Swup 内置 a11y 插件后，手动补回它唯一有实际价值的两件事：
+    //   · aria-live 播报新页面标题（屏幕阅读器用户能感知页面换了）
+    //   · aria-busy 标记（切换期间让辅助技术暂缓朗读）
+    // 刻意不做 focus()：那正是 offsetParent 强制布局的来源。
+    let liveRegion: HTMLElement | null = null;
+    const ensureLiveRegion = () => {
+      if (liveRegion?.isConnected) return liveRegion;
+      const existing = document.getElementById("pipi-route-announcer");
+      if (existing) {
+        liveRegion = existing as HTMLElement;
+        return liveRegion;
+      }
+      const el = document.createElement("p");
+      el.id = "pipi-route-announcer";
+      el.setAttribute("aria-live", "assertive");
+      el.setAttribute("aria-atomic", "true");
+      el.style.cssText =
+        "position:absolute;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap";
+      document.body.appendChild(el);
+      liveRegion = el;
+      return el;
+    };
+    window.swup.hooks.on("visit:start", () => {
+      document.documentElement.setAttribute("aria-busy", "true");
+    });
+    window.swup.hooks.on("visit:end", () => {
+      document.documentElement.removeAttribute("aria-busy");
+      try {
+        const region = ensureLiveRegion();
+        // 清空再写入，确保相同标题也会被重新播报
+        region.textContent = "";
+        window.setTimeout(() => {
+          region.textContent = document.title || "";
+        }, 100);
+      } catch {
+        /* 播报失败不影响切页 */
+      }
+    });
+
     window.swup.hooks.on("visit:start", (visit: { to: { url: string } }) => {
-      // The top line is reading progress now, not a fake page-load indicator.
-      syncScrollProgress();
+      // 不在这里调 syncScrollProgress()：它要读 scrollHeight（强制同步布局），
+      // 而此刻还是旧 DOM、读到的值马上会被新内容覆盖，纯属浪费。
+      // 实测这一项占 139–162ms。改由 page:view 之后统一算一次。
 
       // change banner height immediately when a link is clicked
       const bodyElement = document.querySelector("body");
@@ -1560,11 +1670,8 @@ function disableAnimation() {
         toc.classList.add("toc-not-ready");
       }
 
-      // 桌面端先同步进入目标页面的页面 0/页面 1，避免切换动画期间保留旧页面滚动位置。
-      // 移动端交给 scroll:top 钩子处理，避免主内容定位尚未完成时出现闪烁。
-      if (window.innerWidth >= 768) {
-        scheduleScrollToPage(targetPathname);
-      }
+      // 不在 visit:start 定位滚动：此刻仍是旧 DOM，定位结果会在内容替换后
+      // 被新布局覆盖，形成一次可见的上下跳动。统一由 page:view 处理。
     });
     window.swup.hooks.on("page:view", () => {
       syncPostListPageClass();
@@ -1718,9 +1825,7 @@ function disableAnimation() {
     window.swup.hooks.on("visit:end", (_visit: { to: { url: string } }) => {
       requestAnimationFrame(syncScrollProgress);
 
-      if (!window.location.hash) {
-        scheduleScrollToPage(window.location.pathname);
-      }
+      // 滚动定位已在 page:view 完成；visit:end 不再重复校正，避免二次跳动。
 
       setTimeout(() => {
         const heightExtend = document.getElementById("page-height-extend");

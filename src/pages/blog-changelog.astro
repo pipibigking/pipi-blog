@@ -3,9 +3,10 @@ import { Icon } from "astro-icon/components";
 import { blogChangelogEntries } from "@/data/blog-changelog";
 import MainGridLayout from "@/layouts/MainGridLayout.astro";
 
-// 数据源按「最新在前」维护，时间轴按「从旧到新」展示。
+// 数据源按「最新在前」维护。页面默认也按最新在前展示，
+// 排序与视图偏好由脚本在客户端切换（默认「最新在前 + 详细卡片」）。
 const latest = blogChangelogEntries[0];
-const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
+const milestones = blogChangelogEntries.map((entry) => ({
 	...entry,
 	date: entry.date.replaceAll("-", "."),
 	current: entry.version === latest.version,
@@ -33,7 +34,7 @@ const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
 			<span>持续更新 · 一步一个脚印</span>
 		</nav>
 
-		<section class="growth-board card-base" aria-labelledby="growth-board-title">
+		<section class="growth-board card-base" aria-labelledby="growth-board-title" data-growth-board>
 			<div class="growth-board__heading">
 				<div>
 					<span class="growth-board__mark" aria-hidden="true"></span>
@@ -42,9 +43,37 @@ const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
 				<span>{latest.version} · 当前版本</span>
 			</div>
 
-			<ol class="growth-track">
+			<!-- 工具条：排序方向 + 显示方式 -->
+			<div class="growth-toolbar">
+				<div class="growth-seg" role="group" aria-label="排序方向">
+					<button type="button" data-growth-sort="desc" class="is-active" aria-pressed="true">
+						<Icon is:inline name="material-symbols:arrow-downward-rounded" aria-hidden="true" />
+						<span>最新在前</span>
+					</button>
+					<button type="button" data-growth-sort="asc" aria-pressed="false">
+						<Icon is:inline name="material-symbols:arrow-upward-rounded" aria-hidden="true" />
+						<span>最早在前</span>
+					</button>
+				</div>
+				<div class="growth-seg" role="group" aria-label="显示方式">
+					<button type="button" data-growth-view="detail" class="is-active" aria-pressed="true">
+						<Icon is:inline name="material-symbols:view-agenda-outline" aria-hidden="true" />
+						<span>详细卡片</span>
+					</button>
+					<button type="button" data-growth-view="list" aria-pressed="false">
+						<Icon is:inline name="material-symbols:view-list-outline-rounded" aria-hidden="true" />
+						<span>仅标题</span>
+					</button>
+				</div>
+			</div>
+
+			<!-- 详细视图 -->
+			<ol class="growth-track" data-growth-detail>
 				{milestones.map((milestone) => (
-					<li class:list={["growth-node", `tone-${milestone.tone}`, { "is-current": milestone.current }]}>
+					<li
+						class:list={["growth-node", `tone-${milestone.tone}`, { "is-current": milestone.current }]}
+						data-date={milestone.date}
+					>
 						<span class="growth-node__dot" aria-hidden="true"></span>
 						<article class="growth-node__card">
 							<div class="growth-node__top">
@@ -71,6 +100,23 @@ const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
 								))}
 							</div>
 						</article>
+					</li>
+				))}
+			</ol>
+
+			<!-- 精简视图：一屏看完所有版本 -->
+			<ol class="growth-compact" data-growth-list hidden>
+				{milestones.map((milestone) => (
+					<li
+						class:list={["growth-row", `tone-${milestone.tone}`, { "is-current": milestone.current }]}
+						data-date={milestone.date}
+					>
+						<span class="growth-row__dot" aria-hidden="true"></span>
+						<strong class="growth-row__version">{milestone.version}</strong>
+						<time class="growth-row__date">{milestone.date}</time>
+						<span class="growth-row__kind">{milestone.kind}</span>
+						<span class="growth-row__title">{milestone.title}</span>
+						<span class="growth-row__count">{milestone.details.length} 条</span>
 					</li>
 				))}
 			</ol>
@@ -201,6 +247,114 @@ const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
 		box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 12%, transparent);
 	}
 
+	/* ---------- 工具条：排序 + 视图 ---------- */
+	.growth-toolbar {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem;
+		margin-bottom: 1.4rem;
+	}
+
+	.growth-seg {
+		display: inline-flex;
+		gap: 0.2rem;
+		padding: 0.22rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--card-bg) 90%, transparent);
+	}
+
+	.growth-seg button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.38rem 0.8rem;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		color: var(--text-color);
+		font-family: inherit;
+		font-size: 0.76rem;
+		font-weight: 600;
+		cursor: pointer;
+		opacity: 0.66;
+		transition: background-color 180ms ease, color 180ms ease, opacity 180ms ease, box-shadow 220ms ease;
+	}
+	.growth-seg button svg { width: 1rem; height: 1rem; }
+	.growth-seg button:hover { opacity: 1; }
+	.growth-seg button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+	.growth-seg button.is-active {
+		opacity: 1;
+		background: var(--primary);
+		color: #fff;
+		box-shadow: 0 8px 18px -12px color-mix(in srgb, var(--primary) 70%, transparent);
+	}
+
+	/* ---------- 精简列表视图 ---------- */
+	.growth-compact {
+		position: relative;
+		display: grid;
+		gap: 0.3rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.growth-compact[hidden] { display: none; }
+
+	.growth-row {
+		--node-color: var(--primary);
+		display: grid;
+		grid-template-columns: 0.9rem 4.6rem 6.4rem auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.6rem 0.85rem;
+		border: 1px solid var(--line-divider);
+		border-left: 3px solid color-mix(in srgb, var(--node-color) 60%, var(--line-divider));
+		border-radius: 0.65rem;
+		background: color-mix(in srgb, var(--card-bg) 86%, transparent);
+		transition: transform 200ms ease, border-color 200ms ease, background-color 200ms ease;
+	}
+	.growth-row:hover {
+		transform: translateX(0.2rem);
+		border-color: color-mix(in srgb, var(--node-color) 48%, var(--line-divider));
+		background: color-mix(in srgb, var(--node-color) 6%, var(--card-bg));
+	}
+	.growth-row.tone-blue { --node-color: #4b8dff; }
+	.growth-row.tone-mint { --node-color: #2fae86; }
+	.growth-row.tone-gold { --node-color: #d79a2b; }
+	.growth-row.tone-violet { --node-color: #8d6bdf; }
+
+	.growth-row__dot {
+		width: 0.55rem;
+		height: 0.55rem;
+		border-radius: 50%;
+		background: var(--node-color);
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--node-color) 18%, transparent);
+	}
+	.growth-row__version { color: var(--node-color); font-size: 0.88rem; font-weight: 700; }
+	.growth-row__date { font-size: 0.74rem; opacity: 0.66; font-variant-numeric: tabular-nums; }
+	.growth-row__kind {
+		justify-self: start;
+		padding: 0.1rem 0.5rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--node-color) 12%, transparent);
+		font-size: 0.68rem;
+		white-space: nowrap;
+	}
+	.growth-row__title {
+		min-width: 0;
+		overflow: hidden;
+		font-size: 0.84rem;
+		font-weight: 600;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.growth-row__count { font-size: 0.68rem; opacity: 0.55; white-space: nowrap; }
+	.growth-row.is-current { background: color-mix(in srgb, var(--node-color) 8%, var(--card-bg)); }
+
 	.growth-track {
 		--node-color: var(--primary);
 		position: relative;
@@ -210,6 +364,8 @@ const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
 		padding: 0 0 0 1.9rem;
 		list-style: none;
 	}
+
+	.growth-track[hidden] { display: none; }
 
 	.growth-track::before {
 		content: "";
@@ -407,10 +563,117 @@ const milestones = [...blogChangelogEntries].reverse().map((entry) => ({
 		.growth-track { gap: 0.75rem; padding-left: 1.5rem; }
 		.growth-node__dot { left: -1.36rem; }
 		.growth-node__card { padding: 0.8rem 0.85rem; }
+		.growth-toolbar { flex-direction: column; align-items: stretch; }
+		.growth-seg { justify-content: center; }
+		.growth-row {
+			grid-template-columns: 0.7rem 3.8rem minmax(0, 1fr);
+			grid-template-areas:
+				"dot version date"
+				"dot title title"
+				"dot kind count";
+			gap: 0.25rem 0.6rem;
+		}
+		.growth-row__dot { grid-area: dot; }
+		.growth-row__version { grid-area: version; }
+		.growth-row__date { grid-area: date; justify-self: end; }
+		.growth-row__title { grid-area: title; white-space: normal; }
+		.growth-row__kind { grid-area: kind; }
+		.growth-row__count { grid-area: count; justify-self: end; }
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		.growth-node__card { transition: none; }
 		.growth-node__card:hover::after { animation: none; }
+		.growth-row { transition: none; }
 	}
 </style>
+
+<script>
+	/**
+	 * 博客日志的排序与视图切换
+	 * --------------------------------------------------------------------------
+	 * · 排序：默认「最新在前」，可切到「最早在前」。两个视图都按 data-date 重排 DOM。
+	 * · 视图：「详细卡片」保留完整说明，「仅标题」把每个版本压成一行，一屏看完。
+	 * 偏好写入 localStorage，刷新后保持。
+	 */
+	const SORT_KEY = "rainzt.changelog.sort.v1";
+	const VIEW_KEY = "rainzt.changelog.view.v1";
+
+	function initChangelog() {
+		const board = document.querySelector<HTMLElement>("[data-growth-board]");
+		if (!board || board.dataset.ready === "1") return;
+		board.dataset.ready = "1";
+
+		const detail = board.querySelector<HTMLElement>("[data-growth-detail]");
+		const list = board.querySelector<HTMLElement>("[data-growth-list]");
+		const sortBtns = Array.from(board.querySelectorAll<HTMLButtonElement>("[data-growth-sort]"));
+		const viewBtns = Array.from(board.querySelectorAll<HTMLButtonElement>("[data-growth-view]"));
+		if (!detail || !list) return;
+
+		let sort: "desc" | "asc" = "desc";
+		let view: "detail" | "list" = "detail";
+
+		try {
+			const savedSort = localStorage.getItem(SORT_KEY);
+			if (savedSort === "asc" || savedSort === "desc") sort = savedSort;
+			const savedView = localStorage.getItem(VIEW_KEY);
+			if (savedView === "detail" || savedView === "list") view = savedView;
+		} catch {
+			/* 隐私模式下沿用默认值 */
+		}
+
+		const applySort = () => {
+			[detail, list].forEach((container) => {
+				const items = Array.from(container.children) as HTMLElement[];
+				items.sort((a, b) => {
+					const da = a.dataset.date || "";
+					const db = b.dataset.date || "";
+					return sort === "desc" ? db.localeCompare(da) : da.localeCompare(db);
+				});
+				items.forEach((item) => container.appendChild(item));
+			});
+			sortBtns.forEach((btn) => {
+				const active = btn.dataset.growthSort === sort;
+				btn.classList.toggle("is-active", active);
+				btn.setAttribute("aria-pressed", String(active));
+			});
+		};
+
+		const applyView = () => {
+			detail.hidden = view !== "detail";
+			list.hidden = view !== "list";
+			viewBtns.forEach((btn) => {
+				const active = btn.dataset.growthView === view;
+				btn.classList.toggle("is-active", active);
+				btn.setAttribute("aria-pressed", String(active));
+			});
+		};
+
+		sortBtns.forEach((btn) => {
+			btn.onclick = () => {
+				const next = btn.dataset.growthSort === "asc" ? "asc" : "desc";
+				if (next === sort) return;
+				sort = next;
+				try { localStorage.setItem(SORT_KEY, sort); } catch { /* ignore */ }
+				applySort();
+			};
+		});
+
+		viewBtns.forEach((btn) => {
+			btn.onclick = () => {
+				const next = btn.dataset.growthView === "list" ? "list" : "detail";
+				if (next === view) return;
+				view = next;
+				try { localStorage.setItem(VIEW_KEY, view); } catch { /* ignore */ }
+				applyView();
+			};
+		});
+
+		applySort();
+		applyView();
+	}
+
+	initChangelog();
+	document.addEventListener("swup:page:view", initChangelog);
+	document.addEventListener("astro:page-load", initChangelog);
+</script>

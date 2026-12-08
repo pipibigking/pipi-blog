@@ -1,6 +1,6 @@
 ---
 /**
- * 文章内嵌视频卡片
+ * 文章内嵌视频卡片（圆润可爱版）
  *
  * 用法（在 .mdx 文章中）：
  *   import VideoCard from "@/components/features/VideoCard.astro";
@@ -9,6 +9,11 @@
  * - src:    视频地址（public 下的路径或远程 URL）
  * - poster: 封面图地址；未播放时显示，点击后播放
  * - title:  可选的标题，显示在封面下方
+ *
+ * 交互：
+ *   · 封面 + 圆润播放键；点击后直接播放
+ *   · 底部胶囊控制条：播放 / 暂停、进度、倍速、音量、全屏
+ *   · 「沉浸观看」按钮把当前进度交给全局影院播放器（ImmersiveVideoPlayer）
  */
 interface Props {
 	src: string;
@@ -20,141 +25,594 @@ const { src, poster = "", title = "" } = Astro.props;
 const uid = `video-card-${Math.random().toString(36).slice(2, 9)}`;
 ---
 
-<figure id={uid} class="video-card group relative my-5 md:my-6 overflow-hidden rounded-xl border border-(--line-divider) bg-black/5">
-	<div class="video-card-stage relative w-full overflow-hidden bg-black">
+<figure id={uid} class="vc group relative my-6 overflow-hidden rounded-3xl border border-(--line-divider) bg-(--card-bg) shadow-lg" data-video-card>
+	<div class="vc-stage relative w-full overflow-hidden bg-black" data-vc-stage>
 		<video
-			class="video-card-media absolute inset-0 !h-full !w-full object-contain"
+			class="vc-media absolute inset-0 h-full w-full"
 			preload="metadata"
 			playsinline
 			webkit-playsinline
 			x5-playsinline
-			controls
 			poster={poster || undefined}
 			src={src}
+			data-vc-media
 		></video>
+
 		{poster && (
 			<img
-				class="video-card-poster absolute inset-0 z-[5] h-full w-full object-contain pointer-events-none"
+				class="vc-poster absolute inset-0 z-[2] h-full w-full"
 				src={poster}
 				alt={title || "视频封面"}
 				loading="lazy"
 				aria-hidden="true"
+				data-vc-poster
 			/>
 		)}
-		{poster && (
-			<button
-				type="button"
-				class="video-card-play absolute inset-0 z-10 flex items-center justify-center cursor-pointer bg-transparent border-0 transition-opacity duration-300"
-				aria-label="播放视频"
-			>
-				<span class="video-card-play-btn flex h-16 w-16 items-center justify-center rounded-full bg-black/55 text-white shadow-lg backdrop-blur-sm transition-transform duration-200 group-hover:scale-110">
-					<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="ml-0.5 h-8 w-8" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.4-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14Z" /></svg>
-				</span>
-			</button>
-		)}
+
+		<!-- 封面态：渐变遮罩 + 大播放键 -->
+		<button type="button" class="vc-cover" data-vc-cover aria-label="播放视频">
+			<span class="vc-cover__glow" aria-hidden="true"></span>
+			<span class="vc-play">
+				<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1.1 1.1 0 0 0 1.7.93l10.2-6.4a1.1 1.1 0 0 0 0-1.86L10.2 4.67A1.1 1.1 0 0 0 8.5 5.6Z"/></svg>
+			</span>
+		</button>
+
+		<!-- 播放态：胶囊控制条 -->
+		<div class="vc-bar" data-vc-bar>
+			<div class="vc-progress" data-vc-progress role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+				<div class="vc-track">
+					<div class="vc-fill" data-vc-fill></div>
+					<div class="vc-thumb" data-vc-thumb></div>
+				</div>
+			</div>
+			<div class="vc-controls">
+				<button type="button" class="vc-btn" data-vc-toggle aria-label="播放/暂停">
+					<svg class="is-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1.1 1.1 0 0 0 1.7.93l10.2-6.4a1.1 1.1 0 0 0 0-1.86L10.2 4.67A1.1 1.1 0 0 0 8.5 5.6Z"/></svg>
+					<svg class="is-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6"/><rect x="13.5" y="5" width="4" height="14" rx="1.6"/></svg>
+				</button>
+				<span class="vc-time"><span data-vc-cur>0:00</span><i>/</i><span data-vc-dur>0:00</span></span>
+				<span class="vc-spacer"></span>
+				<button type="button" class="vc-pill" data-vc-rate aria-label="切换倍速">1.0x</button>
+				<button type="button" class="vc-btn" data-vc-mute aria-label="静音">
+					<svg class="is-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5a1 1 0 0 0 1 1h2.6l3.7 3.1a.9.9 0 0 0 1.5-.7V6.1a.9.9 0 0 0-1.5-.7L7.6 8.5H5a1 1 0 0 0-1 1Zm11.2-1.9a1 1 0 0 0-1.4 1.4 3.3 3.3 0 0 1 0 4.7 1 1 0 1 0 1.4 1.4 5.3 5.3 0 0 0 0-7.5Z"/></svg>
+					<svg class="is-off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5a1 1 0 0 0 1 1h2.6l3.7 3.1a.9.9 0 0 0 1.5-.7V6.1a.9.9 0 0 0-1.5-.7L7.6 8.5H5a1 1 0 0 0-1 1Zm16.7.2a1 1 0 0 0-1.4-1.4L17 10.6l-2.3-2.3a1 1 0 1 0-1.4 1.4l2.3 2.3-2.3 2.3a1 1 0 1 0 1.4 1.4l2.3-2.3 2.3 2.3a1 1 0 0 0 1.4-1.4L18.4 12l2.3-2.3Z"/></svg>
+				</button>
+				<button type="button" class="vc-btn vc-theater" data-vc-theater aria-label="沉浸式全屏观看" title="沉浸式全屏观看">
+					<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5V9m11-5h3.5A1.5 1.5 0 0 1 20 5.5V9M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15m11 5h3.5a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+				</button>
+			</div>
+		</div>
 	</div>
-	{title && <figcaption class="video-card-caption px-1 pt-2 text-center text-xs text-(--content-meta)">{title}</figcaption>}
+	{title && <figcaption class="vc-caption px-4 py-3 text-center text-xs font-medium text-(--content-meta)">{title}</figcaption>}
 </figure>
 
 <style>
-	/* 屏蔽 prose 默认 video/img 布局干扰，容器与画面严格贴合，
-       避免手机端画面高度塌陷出现上下黑边、显示不全 */
-	.video-card-stage {
+	.vc {
+		--vc-radius: 1.5rem;
+		transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 320ms ease;
+	}
+
+	.vc:hover {
+		box-shadow: 0 22px 48px -28px color-mix(in oklab, var(--primary) 45%, transparent);
+	}
+
+	/* 舞台严格贴合视频比例：默认 16:9，脚本读到真实尺寸后覆盖 */
+	.vc-stage {
 		aspect-ratio: 16 / 9;
 		width: 100%;
+		background: #05060c;
 	}
-	.video-card-media,
-	.video-card-poster {
+
+	.vc-media,
+	.vc-poster {
 		position: absolute !important;
 		inset: 0 !important;
 		width: 100% !important;
 		height: 100% !important;
-		object-fit: contain !important;
+		/* cover：视频与舞台比例一致时不会裁切；比例不一致时也绝不出现黑边 */
+		object-fit: cover !important;
+		margin: 0 !important;
+		border-radius: 0 !important;
 	}
-	/* 手机端把视频整体上移，减少上方留白 */
-	@media (max-width: 767px) {
-		.video-card { margin-top: 0.5rem !important; }
+
+	.vc-poster {
+		transition: opacity 320ms ease, transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
-	.video-card-play-btn {
-		box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+
+	.vc:hover .vc-poster {
+		transform: scale(1.03);
 	}
-	.video-card.is-playing .video-card-play {
+
+	/* 封面态 */
+	.vc-cover {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 0;
+		padding: 0;
+		background: linear-gradient(180deg, rgb(8 10 20 / 0.12), rgb(8 10 20 / 0.42));
+		cursor: pointer;
+		transition: opacity 320ms ease, visibility 0s linear 320ms;
+	}
+
+	.vc-cover__glow {
+		position: absolute;
+		width: 12rem;
+		height: 12rem;
+		border-radius: 999px;
+		background: radial-gradient(circle, color-mix(in oklab, var(--primary) 55%, transparent), transparent 68%);
+		opacity: 0.55;
+		filter: blur(18px);
+		transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 320ms ease;
+	}
+
+	.vc-play {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: clamp(3.6rem, 9vw, 5.2rem);
+		height: clamp(3.6rem, 9vw, 5.2rem);
+		border-radius: 999px;
+		background: color-mix(in oklab, var(--primary) 88%, #ffffff 12%);
+		color: #fff;
+		box-shadow:
+			0 16px 40px color-mix(in oklab, var(--primary) 50%, transparent),
+			inset 0 2px 0 rgb(255 255 255 / 0.42);
+		transition: transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.vc-play svg {
+		width: 46%;
+		height: 46%;
+		margin-left: 6%;
+	}
+
+	.vc-cover:hover .vc-play {
+		transform: scale(1.1);
+	}
+
+	.vc-cover:hover .vc-cover__glow {
+		transform: scale(1.25);
+		opacity: 0.8;
+	}
+
+	/* 播放态 */
+	.vc.is-playing .vc-cover {
 		opacity: 0;
+		visibility: hidden;
 		pointer-events: none;
 	}
-	.video-card.is-playing .video-card-poster {
+
+	.vc.is-playing .vc-poster {
 		opacity: 0;
 	}
-	.video-card-poster {
-		transition: opacity 300ms ease;
+
+	.vc-bar {
+		position: absolute;
+		left: 0.7rem;
+		right: 0.7rem;
+		bottom: 0.7rem;
+		z-index: 4;
+		padding: 0.45rem 0.7rem 0.55rem;
+		border-radius: 1.25rem;
+		background: rgb(18 20 34 / 0.58);
+		border: 1px solid rgb(255 255 255 / 0.16);
+		backdrop-filter: blur(18px) saturate(1.3);
+		-webkit-backdrop-filter: blur(18px) saturate(1.3);
+		box-shadow: 0 12px 30px rgb(0 0 0 / 0.3);
+		color: #fff;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(10px);
+		transition:
+			opacity 260ms ease,
+			transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+			visibility 0s linear 260ms;
+	}
+
+	.vc.is-playing .vc-bar,
+	.vc.is-paused .vc-bar {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition:
+			opacity 260ms ease,
+			transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+			visibility 0s linear 0s;
+	}
+
+	.vc-progress {
+		padding: 0.45rem 0;
+		cursor: pointer;
+		touch-action: none;
+	}
+
+	.vc-track {
+		position: relative;
+		height: 0.38rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.22);
+		transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.vc-progress:hover .vc-track,
+	.vc-progress.is-dragging .vc-track {
+		height: 0.56rem;
+	}
+
+	.vc-fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 0%;
+		border-radius: 999px;
+		background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 62%, #ffffff));
+	}
+
+	.vc-thumb {
+		position: absolute;
+		top: 50%;
+		left: 0%;
+		width: 0.95rem;
+		height: 0.95rem;
+		margin: -0.475rem 0 0 -0.475rem;
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: 0 3px 10px color-mix(in oklab, var(--primary) 60%, transparent);
+		transform: scale(0.7);
+		transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.vc-progress:hover .vc-thumb,
+	.vc-progress.is-dragging .vc-thumb {
+		transform: scale(1);
+	}
+
+	.vc-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+	}
+
+	.vc-spacer {
+		flex: 1 1 auto;
+	}
+
+	.vc-btn {
+		flex: 0 0 auto;
+		width: 2.1rem;
+		height: 2.1rem;
+		display: grid;
+		place-items: center;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.12);
+		color: #fff;
+		cursor: pointer;
+		transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+	}
+
+	.vc-btn:hover {
+		background: color-mix(in oklab, var(--primary) 72%, transparent);
+		transform: scale(1.1);
+	}
+
+	.vc-btn svg {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+
+	.vc-btn .is-pause,
+	.vc.is-playing .vc-btn[data-vc-toggle] .is-play,
+	.vc-btn .is-off,
+	.vc.is-muted .vc-btn[data-vc-mute] .is-on {
+		display: none;
+	}
+
+	.vc.is-playing .vc-btn[data-vc-toggle] .is-pause,
+	.vc.is-muted .vc-btn[data-vc-mute] .is-off {
+		display: block;
+	}
+
+	.vc-time {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0 0.25rem;
+		font-size: 0.7rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: rgb(255 255 255 / 0.86);
+	}
+
+	.vc-time i {
+		font-style: normal;
+		opacity: 0.45;
+	}
+
+	.vc-pill {
+		height: 2.1rem;
+		padding: 0 0.7rem;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.12);
+		color: #fff;
+		font-size: 0.72rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		cursor: pointer;
+		transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+	}
+
+	.vc-pill:hover {
+		background: color-mix(in oklab, var(--primary) 72%, transparent);
+		transform: scale(1.06);
+	}
+
+	.vc-theater {
+		background: color-mix(in oklab, var(--primary) 78%, transparent);
+	}
+
+	.vc-caption {
+		background: color-mix(in oklab, var(--card-bg) 92%, transparent);
+	}
+
+	@media (max-width: 640px) {
+		.vc-bar {
+			left: 0.45rem;
+			right: 0.45rem;
+			bottom: 0.45rem;
+			padding: 0.35rem 0.5rem 0.45rem;
+		}
+		.vc-time {
+			font-size: 0.64rem;
+		}
 	}
 </style>
 
-<script is:inline define:vars={{ uid }}>
+<script is:inline define:vars={{ uid, title }}>
 	(() => {
 		var root = document.getElementById(uid);
-		if (!root) return;
-		var video = root.querySelector(".video-card-media");
-		var playBtn = root.querySelector(".video-card-play");
-		var stage = root.querySelector(".video-card-stage");
-		var posterImg = root.querySelector(".video-card-poster");
-		// 按视频真实比例自适应容器：横屏保持全宽，竖屏/方图限制高度避免霸屏
-		var fitStage = function (w, h) {
-			if (!stage || !w || !h) return;
+		if (!root || root.dataset.vcReady === "1") return;
+		root.dataset.vcReady = "1";
+
+		var video = root.querySelector("[data-vc-media]");
+		var stage = root.querySelector("[data-vc-stage]");
+		var poster = root.querySelector("[data-vc-poster]");
+		var cover = root.querySelector("[data-vc-cover]");
+		var bar = root.querySelector("[data-vc-bar]");
+		var progress = root.querySelector("[data-vc-progress]");
+		var fill = root.querySelector("[data-vc-fill]");
+		var thumb = root.querySelector("[data-vc-thumb]");
+		var toggle = root.querySelector("[data-vc-toggle]");
+		var mute = root.querySelector("[data-vc-mute]");
+		var rate = root.querySelector("[data-vc-rate]");
+		var theater = root.querySelector("[data-vc-theater]");
+		var cur = root.querySelector("[data-vc-cur]");
+		var dur = root.querySelector("[data-vc-dur]");
+
+		if (!video || !stage) return;
+
+		var RATES = [0.5, 0.75, 1, 1.25, 1.5, 2];
+		var rateIndex = 2;
+		var hideTimer = 0;
+		var dragging = false;
+
+		function fmt(sec) {
+			if (!isFinite(sec) || sec < 0) return "0:00";
+			var m = Math.floor(sec / 60);
+			var s = Math.floor(sec % 60);
+			return m + ":" + (s < 10 ? "0" : "") + s;
+		}
+
+		function clamp(v, min, max) {
+			return Math.min(max, Math.max(min, v));
+		}
+
+		/* 舞台跟随视频真实比例，彻底消除上下 / 左右黑边 */
+		function fitStage(w, h) {
+			if (!w || !h) return;
 			var ratio = w / h;
 			stage.style.aspectRatio = String(ratio);
-			var isPortrait = ratio < 1;
-			// 竖屏视频限制视口高度，超宽屏限制视口宽度，保证完整显示
-			if (isPortrait) {
+			if (ratio < 1) {
 				stage.style.maxHeight = "72vh";
-				stage.style.maxWidth = "100%";
-				stage.style.margin = "0 auto";
 				stage.style.width = "min(100%, calc(72vh * " + ratio.toFixed(4) + "))";
-		} else if (ratio > 2.2) {
-			// 超宽片：同时按视口高度反算宽度并居中，避免 100% 宽度下出现上下黑边
-			stage.style.maxHeight = "48vh";
-			stage.style.maxWidth = "100%";
-			stage.style.margin = "0 auto";
-			stage.style.width = "min(100%, calc(48vh * " + ratio.toFixed(4) + "))";
-		}
-	};
-		if (video) {
-			if (video.videoWidth && video.videoHeight) {
-				fitStage(video.videoWidth, video.videoHeight);
+				stage.style.margin = "0 auto";
 			} else {
-				video.addEventListener(
-					"loadedmetadata",
-					function () {
-						fitStage(video.videoWidth, video.videoHeight);
-					},
-					{ once: true }
-				);
+				stage.style.maxHeight = "";
+				stage.style.width = "";
+				stage.style.margin = "";
 			}
 		}
-		// 元数据到达前先用封面图比例设定舞台（封面与视频同比例），移动端
-		// preload=metadata 较慢时可立即有正确尺寸，避免先 16:9 再跳变。
-		if (posterImg && stage && !stage.style.aspectRatio) {
+
+		if (video.videoWidth && video.videoHeight) {
+			fitStage(video.videoWidth, video.videoHeight);
+		} else {
+			video.addEventListener("loadedmetadata", function () {
+				fitStage(video.videoWidth, video.videoHeight);
+			}, { once: true });
+		}
+
+		if (poster && !video.videoWidth) {
 			var applyPoster = function () {
-				if (stage.style.aspectRatio) return;
-				if (posterImg.naturalWidth && posterImg.naturalHeight) {
-					fitStage(posterImg.naturalWidth, posterImg.naturalHeight);
+				if (video.videoWidth) return;
+				if (poster.naturalWidth && poster.naturalHeight) {
+					fitStage(poster.naturalWidth, poster.naturalHeight);
 				}
 			};
-			if (posterImg.complete) applyPoster();
-			else posterImg.addEventListener("load", applyPoster, { once: true });
+			if (poster.complete) applyPoster();
+			else poster.addEventListener("load", applyPoster, { once: true });
 		}
-		if (video && playBtn) {
-			var start = function () {
+
+		function paint(ratio) {
+			var pct = (ratio * 100).toFixed(2) + "%";
+			fill.style.width = pct;
+			thumb.style.left = pct;
+			progress.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+		}
+
+		function showBar() {
+			root.classList.remove("is-idle");
+			clearTimeout(hideTimer);
+			if (!video.paused) {
+				hideTimer = setTimeout(function () {
+					if (!video.paused) root.classList.add("is-idle");
+				}, 2600);
+			}
+		}
+
+		function play() {
+			var p = video.play();
+			if (p && p.catch) p.catch(function () {});
+		}
+
+		if (cover) {
+			cover.addEventListener("click", function () {
 				root.classList.add("is-playing");
-				var p = video.play();
-				if (p && p.catch) p.catch(function () {});
-			};
-			playBtn.addEventListener("click", start);
-			// 移动端：没有封面按钮时也能点视频区域直接播放
-			if (!playBtn) video.addEventListener("click", start);
-			video.addEventListener("play", function () {
-				root.classList.add("is-playing");
+				play();
 			});
 		}
+
+		if (toggle) {
+			toggle.addEventListener("click", function () {
+				if (video.paused) play();
+				else video.pause();
+			});
+		}
+
+		video.addEventListener("click", function () {
+			if (video.paused) play();
+			else video.pause();
+		});
+
+		video.addEventListener("play", function () {
+			root.classList.add("is-playing");
+			root.classList.remove("is-paused");
+			showBar();
+		});
+		video.addEventListener("pause", function () {
+			root.classList.add("is-paused");
+			showBar();
+		});
+		video.addEventListener("timeupdate", function () {
+			if (dragging || !isFinite(video.duration) || video.duration <= 0) return;
+			paint(clamp(video.currentTime / video.duration, 0, 1));
+			if (cur) cur.textContent = fmt(video.currentTime);
+		});
+		video.addEventListener("loadedmetadata", function () {
+			if (dur) dur.textContent = fmt(video.duration);
+		});
+		video.addEventListener("volumechange", function () {
+			root.classList.toggle("is-muted", video.muted || video.volume === 0);
+		});
+
+		/* 统一音量通道：文章内嵌视频的音量跟随全站同一个音量。
+		 * 之前这里完全没接通道 —— 用户在音乐面板 / 影院里调好的音量，
+		 * 回到文章里播视频又是另一个值，听感上就是「声音对不上」。
+		 * 这里只订阅、不回写，避免与通道形成事件回环。 */
+		var volumeChannel = window.__pipiVolume || null;
+		if (volumeChannel) {
+			// 初始化：取通道当前值
+			var initVol = volumeChannel.get();
+			if (isFinite(initVol)) video.volume = Math.min(1, Math.max(0, initVol));
+			root.classList.toggle("is-muted", video.muted || video.volume === 0);
+
+			window.addEventListener("pipi:volume", function (event) {
+				var detail = event && event.detail;
+				if (!detail || !isFinite(detail.volume)) return;
+				// 通道静音（volume === 0）时用 muted 表达，保留原音量便于恢复
+				if (detail.volume === 0) {
+					video.muted = true;
+				} else {
+					video.muted = false;
+					video.volume = Math.min(1, Math.max(0, detail.volume));
+				}
+			});
+		}
+
+		/* 进度条：点击 + 拖拽 */
+		function ratioFromEvent(clientX) {
+			var rect = progress.getBoundingClientRect();
+			return clamp((clientX - rect.left) / (rect.width || 1), 0, 1);
+		}
+		if (progress) {
+			progress.addEventListener("pointerdown", function (e) {
+				e.preventDefault();
+				dragging = true;
+				progress.classList.add("is-dragging");
+				if (progress.setPointerCapture) progress.setPointerCapture(e.pointerId);
+				paint(ratioFromEvent(e.clientX));
+			});
+			progress.addEventListener("pointermove", function (e) {
+				if (!dragging) return;
+				paint(ratioFromEvent(e.clientX));
+			});
+			var endDrag = function (e) {
+				if (!dragging) return;
+				dragging = false;
+				progress.classList.remove("is-dragging");
+				if (isFinite(video.duration) && video.duration > 0) {
+					video.currentTime = ratioFromEvent(e.clientX) * video.duration;
+				}
+			};
+			progress.addEventListener("pointerup", endDrag);
+			progress.addEventListener("pointercancel", function () {
+				dragging = false;
+				progress.classList.remove("is-dragging");
+			});
+		}
+
+		if (mute) {
+			mute.addEventListener("click", function () {
+				// 走统一通道：这里的静音会同步到音乐与影院，反之亦然
+				if (volumeChannel) {
+					volumeChannel.toggleMute();
+					return;
+				}
+				video.muted = !video.muted;
+			});
+		}
+
+		if (rate) {
+			rate.addEventListener("click", function () {
+				rateIndex = (rateIndex + 1) % RATES.length;
+				var next = RATES[rateIndex];
+				video.playbackRate = next;
+				rate.textContent = next.toFixed(next % 1 === 0 ? 1 : 2).replace(/0$/, "") + "x";
+			});
+		}
+
+		/* 沉浸式影院：把当前进度交给全局播放器，关闭后原位继续 */
+		if (theater) {
+			theater.addEventListener("click", function () {
+				var api = window.__pipiTheater;
+				if (!api) return;
+				var wasPlaying = !video.paused;
+				video.pause();
+				api.open({
+					src: video.currentSrc || video.getAttribute("src"),
+					poster: poster ? poster.getAttribute("src") : undefined,
+					title: title || document.title,
+					currentTime: video.currentTime,
+					muted: video.muted,
+					rate: video.playbackRate,
+					onClose: function (snapshot) {
+						try {
+							video.currentTime = snapshot.currentTime || 0;
+							video.playbackRate = snapshot.rate || 1;
+							video.muted = !!snapshot.muted;
+							if (wasPlaying) play();
+						} catch (err) {
+							/* 忽略 */
+						}
+					},
+				});
+			});
+		}
+
+		stage.addEventListener("pointermove", showBar);
+		stage.addEventListener("pointerdown", showBar);
 	})();
 </script>

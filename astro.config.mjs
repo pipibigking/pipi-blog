@@ -109,7 +109,13 @@ export default defineConfig({
 			smoothScrolling: false,
 			cache: true,
 			preload: true,
-			accessibility: true,
+			// a11y 插件默认会在 visit:end 时对 <body> 调用 focus()。
+			// focus-options-polyfill 为了判断元素是否可见会读取 offsetParent，
+			// 在 body 这种包含整页内容的容器上会触发一次全文档强制同步布局。
+			// 实测（CPU profile）get offsetParent 单项占 228–521ms，是切页卡顿的
+			// 第二大来源。站内导航不依赖自动聚焦，屏幕阅读器播报由
+			// aria-live 区域（插件的 announcer）保留，因此这里关掉。
+			accessibility: false,
 			// The portfolio is a deliberately full-bleed layout and does not use the
 			// standard MainGridLayout Swup containers. Crossing this layout boundary
 			// with a partial DOM swap leaves stale containers/styles behind, so both
@@ -119,7 +125,7 @@ export default defineConfig({
 				const currentPath = window.location.pathname;
 				return targetPath === "/portfolio/" || currentPath === "/portfolio/";
 			},
-			updateHead: true,
+			updateHead: false,
 			updateBodyClass: false,
 			globalInstance: true,
 			// 滚动相关配置优化
@@ -332,7 +338,19 @@ export default defineConfig({
 			// CSS 优化
 			cssCodeSplit: true,
 			cssMinify: "esbuild",
-			assetsInlineLimit: 4096,
+			// 字体分片绝不能内联：LXGW WenKai 按 unicode-range 切成 100+ 个小 woff2，
+			// 每个都小于 4KB。assetsInlineLimit: 4096 会把它们全部转成 base64 内联进 CSS，
+			// 后果是 FontSetup.css 膨胀到 101KB（gzip 40KB）并且：
+			//   · 字体无法与 CSS 并行加载，只能等 CSS 下载 + 解析完再开始；
+			//   · 无法跨页缓存（每次切页都重新解析一遍 base64）；
+			//   · base64 编码让体积膨胀约 33%。
+			// 实测 /about/ 的 FCP 因此高达 6580ms。
+			// 设为 0 后字体回到独立文件，由 unicode-range 按需加载。
+			assetsInlineLimit: (filePath) => {
+				if (/\.(woff2?|ttf|otf)$/i.test(filePath)) return false;
+				// 其余资源保持 4KB 内联阈值（小图标 / 遮罩图内联可省一次请求）
+				return 4096;
+			},
 		},
 	},
 });

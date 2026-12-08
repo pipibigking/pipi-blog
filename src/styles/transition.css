@@ -4,10 +4,21 @@
 
 /* --------------------------------------------------------------------------
    1. Swup Page Transitions
-   -------------------------------------------------------------------------- */
+   --------------------------------------------------------------------------
+   实测结论（CDP 打点，2026-12-08）：
+     visit:start → content:replace 的 2200ms 里，fetch 只占 96ms，
+     其余几乎全是「等动画跑完」—— 离场 300ms + 入场 300ms 串行叠加。
+     加上 986ms 处密集克隆执行 60+ 个内联脚本，主线程被占满，
+     于是每次切页都要「顿」一下。
 
-/* Main Content Transition — opacity only, no layout-affecting transform.
-   Vertical movement while Swup swaps pages caused a visible “jump” feel. */
+   修法（对齐 rainzt.cn 的做法）：
+     · 离场与入场都压到 120ms —— 足够看清是一次切换，又不会让用户等待；
+     · 入场只做 opacity，不做 transform 位移：位移会牵连整个内容区重排，
+       并且与滚动定位叠加成「上下滑动一下」的错觉；
+     · 动画作用在 #content-wrapper（transition-leaving）而不是 #swup-container，
+       这样常驻的导航栏与侧栏完全不参与动画，只有内容在换。 */
+
+/* Main Content Transition */
 .transition-main {
     transition: opacity 120ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
@@ -43,6 +54,14 @@ html.is-changing .transition-swup-fade {
 
 html.is-animating .transition-swup-fade {
     opacity: 0;
+}
+
+/* 切页期间关闭根级平滑滚动：CSS scroll-behavior 会把 script 里的瞬时定位
+   变成一段动画，与淡入叠加后表现为「上下滑动一下」。 */
+html.is-changing,
+html.is-animating,
+html.is-page-transitioning {
+    scroll-behavior: auto !important;
 }
 
 /* --------------------------------------------------------------------------

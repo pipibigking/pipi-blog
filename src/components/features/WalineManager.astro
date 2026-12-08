@@ -1,10 +1,11 @@
 ---
-import "@waline/client/style";
+// Waline 客户端约 214KB（gzip 后仍有数十 KB）。之前它在 Layout 里无条件引入，
+// 于是首页、关于页、简历页这些根本没有评论区的页面也要下载并解析这 214KB。
+// 这里改成只在页面上真的存在 [data-waline-root] 时才动态 import()，
+// 首屏不再为它付出任何代价。
 ---
 
 <script>
-	import { init } from "@waline/client";
-
 	(() => {
 		const rootSelector = "[data-waline-root]";
 		const localPreviewHosts = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0"]);
@@ -19,7 +20,7 @@ import "@waline/client/style";
 			});
 		};
 
-		let activeInstance: ReturnType<typeof init> | undefined;
+		let activeInstance: { destroy?: () => void } | undefined;
 		let activeRoot: HTMLElement | undefined;
 		let avatarPreviewCleanup: (() => void) | undefined;
 		let pickerPositionCleanup: (() => void) | undefined;
@@ -29,6 +30,8 @@ import "@waline/client/style";
 		let replyCollapseCleanup: (() => void) | undefined;
 		let commentHintCleanup: (() => void) | undefined;
 		let initQueued = false;
+		/** Waline 客户端的加载 Promise：只加载一次，多个评论区复用 */
+		let walineModulePromise: Promise<typeof import("@waline/client")> | undefined;
 
 		type WalineRole = "ai" | "owner" | "admin" | "recommended";
 
@@ -1446,7 +1449,7 @@ import "@waline/client/style";
 			activeRoot = undefined;
 		};
 
-		const initWaline = () => {
+		const initWaline = async () => {
 			hideLocalPageviewCounters();
 			const root = document.querySelector<HTMLElement>(rootSelector);
 			if (!root) {
@@ -1460,6 +1463,25 @@ import "@waline/client/style";
 
 			const config = getConfig(root);
 			if (!config?.serverURL) return;
+
+			// 首次真正需要时才加载 Waline 客户端与样式；之后复用同一个 Promise
+			if (!walineModulePromise) {
+				walineModulePromise = Promise.all([
+					import("@waline/client"),
+					import("@waline/client/style"),
+				]).then(([mod]) => mod);
+			}
+			let init: typeof import("@waline/client").init;
+			try {
+				({ init } = await walineModulePromise);
+			} catch (error) {
+				walineModulePromise = undefined;
+				console.error("[Waline] Failed to load the comment client.", error);
+				return;
+			}
+
+			// 等待期间用户可能已经切走页面，root 可能已被替换或移除
+			if (!root.isConnected) return;
 
 			root.dataset.walineReady = "true";
 			try {

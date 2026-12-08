@@ -1,0 +1,82 @@
+---
+/**
+ * 全站统一音量通道
+ * --------------------------------------------------------------------------
+ * 站内有三处各自独立的音量：音乐播放器、首页背景视频、沉浸式影院播放器。
+ * 之前它们各存各的 localStorage 键，在音乐面板里调好的音量，切到视频又是另一套，
+ * 用户会以为「声音大小怎么每次都不一样」。
+ *
+ * 这里提供一个全局单例 window.__pipiVolume 作为唯一音量源：
+ *   · 任何一处调节音量都通过它写入，并广播 `pipi:volume` 事件
+ *   · 其余播放器只订阅事件、只读不写，因此不会形成回环
+ *   · 音量与「最近一次非零音量」分别持久化，静音后仍能一键恢复到原来的大小
+ *
+ * 脚本用 is:inline + data-swup-ignore-script（不带 define:vars），
+ * 属性不会被 Astro 丢弃，Swup 切页时也不会重复执行。
+ */
+---
+
+<script is:inline data-swup-ignore-script>
+	(() => {
+		if (window.__pipiVolume) return;
+
+		var KEY = "rainzt.volume.v1";
+		var LAST_KEY = "rainzt.volume.last.v1";
+		var clamp = function (v) {
+			v = Number(v);
+			if (!isFinite(v)) return 0.7;
+			return Math.min(1, Math.max(0, v));
+		};
+
+		var volume = 0.7;
+		var last = 0.7;
+		try {
+			var stored = parseFloat(localStorage.getItem(KEY));
+			if (isFinite(stored)) volume = clamp(stored);
+			var storedLast = parseFloat(localStorage.getItem(LAST_KEY));
+			if (isFinite(storedLast) && storedLast > 0) last = clamp(storedLast);
+			else last = volume > 0 ? volume : 0.7;
+		} catch (e) {}
+
+		function persist() {
+			try {
+				localStorage.setItem(KEY, String(volume));
+				localStorage.setItem(LAST_KEY, String(last));
+			} catch (e) {}
+		}
+
+		function emit() {
+			window.dispatchEvent(
+				new CustomEvent("pipi:volume", {
+					detail: { volume: volume, muted: volume === 0, last: last },
+				}),
+			);
+		}
+
+		window.__pipiVolume = {
+			/** 当前音量 0–1 */
+			get: function () {
+				return volume;
+			},
+			/** 最近一次非零音量，静音后恢复用 */
+			getLast: function () {
+				return last;
+			},
+			isMuted: function () {
+				return volume === 0;
+			},
+			/** 写入音量并广播；返回最终值 */
+			set: function (value) {
+				volume = clamp(value);
+				if (volume > 0) last = volume;
+				persist();
+				emit();
+				return volume;
+			},
+			/** 静音 / 恢复静音前的音量 */
+			toggleMute: function () {
+				return this.set(volume === 0 ? last || 0.7 : 0);
+			},
+		};
+	})();
+</script>

@@ -1,0 +1,1178 @@
+---
+/**
+ * 沉浸式影院播放器（全局单例）
+ * --------------------------------------------------------------------------
+ * 首页背景视频与文章内嵌视频共用同一套「全屏沉浸观看」体验：
+ *   window.__pipiTheater.open({ src, poster, title, currentTime, muted, rate })
+ *   window.__pipiTheater.close()
+ *
+ * 设计要点：
+ *   · 圆润可爱的胶囊控制条，毛玻璃 + 主题色高光，和站内卡片语言一致
+ *   · 进度条可点击 / 拖拽，倍速可选 0.5x ~ 2x，音量可调
+ *   · 支持原生全屏（按钮 / F 键），ESC 关闭并把播放位置还回原播放器
+ *   · 空闲 2.6 秒自动隐藏控制条，移动端可点按画面切换显隐
+ */
+---
+
+<div id="pipi-theater" class="pipi-theater" aria-hidden="true" role="dialog" aria-label="沉浸式视频播放器">
+	<div class="pipi-theater__backdrop" data-theater-close></div>
+
+	<div class="pipi-theater__stage">
+		<video
+			id="pipi-theater-video"
+			class="pipi-theater__video"
+			playsinline
+			webkit-playsinline
+			x5-playsinline
+			preload="auto"
+		></video>
+
+		<!-- 顶部：标题 + 关闭 -->
+		<div class="pipi-theater__top">
+			<div class="pipi-theater__title">
+				<span class="pipi-theater__badge">影院模式</span>
+				<span id="pipi-theater-title" class="pipi-theater__title-text"></span>
+			</div>
+			<button type="button" class="pipi-theater__round" data-theater-close aria-label="关闭影院模式">
+				<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+			</button>
+		</div>
+
+		<!-- 中央：播放 / 暂停大按钮 -->
+		<button type="button" id="pipi-theater-bigplay" class="pipi-theater__bigplay" aria-label="播放">
+			<svg class="is-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1.1 1.1 0 0 0 1.7.93l10.2-6.4a1.1 1.1 0 0 0 0-1.86L10.2 4.67A1.1 1.1 0 0 0 8.5 5.6Z"/></svg>
+			<svg class="is-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6"/><rect x="13.5" y="5" width="4" height="14" rx="1.6"/></svg>
+		</button>
+
+		<!-- 左右切换：只在传入播放列表时显示 -->
+		<button type="button" id="pipi-theater-prev" class="pipi-theater__nav pipi-theater__nav--prev" aria-label="上一个视频">
+			<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 6.2 8.7 12l5.8 5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+		</button>
+		<button type="button" id="pipi-theater-next" class="pipi-theater__nav pipi-theater__nav--next" aria-label="下一个视频">
+			<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 6.2 15.3 12l-5.8 5.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+		</button>
+
+		<!-- 底部：胶囊控制条 -->
+		<div class="pipi-theater__bar">
+			<div class="pipi-theater__progress" id="pipi-theater-progress" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+				<div class="pipi-theater__track">
+					<div class="pipi-theater__buffer" id="pipi-theater-buffer"></div>
+					<div class="pipi-theater__fill" id="pipi-theater-fill"></div>
+					<div class="pipi-theater__thumb" id="pipi-theater-thumb"></div>
+				</div>
+				<div class="pipi-theater__tip" id="pipi-theater-tip">0:00</div>
+			</div>
+
+			<div class="pipi-theater__controls">
+				<button type="button" id="pipi-theater-toggle" class="pipi-theater__btn" aria-label="播放/暂停">
+					<svg class="is-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.5 5.6v12.8a1.1 1.1 0 0 0 1.7.93l10.2-6.4a1.1 1.1 0 0 0 0-1.86L10.2 4.67A1.1 1.1 0 0 0 8.5 5.6Z"/></svg>
+					<svg class="is-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.6"/><rect x="13.5" y="5" width="4" height="14" rx="1.6"/></svg>
+				</button>
+
+				<span class="pipi-theater__time">
+					<span id="pipi-theater-cur">0:00</span>
+					<i>/</i>
+					<span id="pipi-theater-dur">0:00</span>
+				</span>
+
+				<div class="pipi-theater__spacer"></div>
+
+				<!-- 倍速 -->
+				<div class="pipi-theater__rate">
+					<button type="button" id="pipi-theater-rate-btn" class="pipi-theater__pill" aria-haspopup="true" aria-expanded="false" aria-label="播放倍速">
+						<span id="pipi-theater-rate-label">1.0x</span>
+					</button>
+					<div class="pipi-theater__rate-menu" id="pipi-theater-rate-menu" role="menu" aria-label="倍速选项">
+						{[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
+							<button type="button" role="menuitemradio" data-rate={rate} class="pipi-theater__rate-item">
+								{rate.toFixed(rate % 1 === 0 ? 1 : 2).replace(/0$/, "")}x
+							</button>
+						))}
+					</div>
+				</div>
+
+				<!-- 音量 -->
+				<div class="pipi-theater__volume">
+					<button type="button" id="pipi-theater-mute" class="pipi-theater__btn" aria-label="静音">
+						<svg class="is-on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5a1 1 0 0 0 1 1h2.6l3.7 3.1a.9.9 0 0 0 1.5-.7V6.1a.9.9 0 0 0-1.5-.7L7.6 8.5H5a1 1 0 0 0-1 1Zm11.2-1.9a1 1 0 0 0-1.4 1.4 3.3 3.3 0 0 1 0 4.7 1 1 0 1 0 1.4 1.4 5.3 5.3 0 0 0 0-7.5Zm2.9-2.8a1 1 0 0 0-1.4 1.4 7.3 7.3 0 0 1 0 10.3 1 1 0 1 0 1.4 1.4 9.3 9.3 0 0 0 0-13.1Z"/></svg>
+						<svg class="is-off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9.5v5a1 1 0 0 0 1 1h2.6l3.7 3.1a.9.9 0 0 0 1.5-.7V6.1a.9.9 0 0 0-1.5-.7L7.6 8.5H5a1 1 0 0 0-1 1Zm16.7.2a1 1 0 0 0-1.4-1.4L17 10.6l-2.3-2.3a1 1 0 1 0-1.4 1.4l2.3 2.3-2.3 2.3a1 1 0 1 0 1.4 1.4l2.3-2.3 2.3 2.3a1 1 0 0 0 1.4-1.4L18.4 12l2.3-2.3Z"/></svg>
+					</button>
+					<div class="pipi-theater__vol-track" id="pipi-theater-vol" role="slider" aria-label="音量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="70">
+						<div class="pipi-theater__vol-fill" id="pipi-theater-vol-fill"></div>
+					</div>
+				</div>
+
+				<button type="button" id="pipi-theater-fullscreen" class="pipi-theater__btn" aria-label="全屏">
+					<svg class="is-enter" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 4H5.5A1.5 1.5 0 0 0 4 5.5V9m11-5h3.5A1.5 1.5 0 0 1 20 5.5V9M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15m11 5h3.5a1.5 1.5 0 0 0 1.5-1.5V15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+					<svg class="is-exit" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9h3.5A1.5 1.5 0 0 0 9 7.5V4m11 5h-3.5A1.5 1.5 0 0 1 15 7.5V4M4 15h3.5A1.5 1.5 0 0 1 9 16.5V20m11-5h-3.5a1.5 1.5 0 0 0-1.5 1.5V20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+				</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<style>
+	.pipi-theater {
+		position: fixed;
+		inset: 0;
+		z-index: 9999;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition:
+			opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+			visibility 0s linear 320ms;
+	}
+
+	.pipi-theater.is-open {
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+		transition:
+			opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+			visibility 0s linear 0s;
+	}
+
+	.pipi-theater__backdrop {
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--primary) 26%, transparent), transparent 62%),
+			rgb(8 10 20 / 0.92);
+		backdrop-filter: blur(22px) saturate(1.2);
+		-webkit-backdrop-filter: blur(22px) saturate(1.2);
+	}
+
+	.pipi-theater__stage {
+		position: relative;
+		width: min(100vw, calc(100dvh * 16 / 9));
+		height: min(100dvh, calc(100vw * 9 / 16));
+		max-width: 100vw;
+		max-height: 100dvh;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		transform: scale(0.94) translateY(10px);
+		transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	.pipi-theater.is-open .pipi-theater__stage {
+		transform: none;
+	}
+
+	.pipi-theater__video {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		background: #05060c;
+		border-radius: clamp(0px, 2.2vw, 28px);
+		box-shadow: 0 30px 90px rgb(0 0 0 / 0.55);
+	}
+
+	/* 全屏（原生 Fullscreen）下铺满，不要圆角与外边距 */
+	.pipi-theater:fullscreen .pipi-theater__stage,
+	.pipi-theater:-webkit-full-screen .pipi-theater__stage {
+		width: 100vw;
+		height: 100dvh;
+	}
+	.pipi-theater:fullscreen .pipi-theater__video,
+	.pipi-theater:-webkit-full-screen .pipi-theater__video {
+		border-radius: 0;
+	}
+
+	/* ── 顶部 ───────────────────────────────────────── */
+	.pipi-theater__top {
+		position: absolute;
+		top: clamp(0.6rem, 2vw, 1.4rem);
+		left: clamp(0.6rem, 2vw, 1.4rem);
+		right: clamp(0.6rem, 2vw, 1.4rem);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.pipi-theater__title {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-width: 0;
+		padding: 0.4rem 0.95rem 0.4rem 0.45rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.12);
+		border: 1px solid rgb(255 255 255 / 0.16);
+		backdrop-filter: blur(16px);
+		-webkit-backdrop-filter: blur(16px);
+		color: #fff;
+	}
+
+	.pipi-theater__badge {
+		flex: 0 0 auto;
+		padding: 0.22rem 0.7rem;
+		border-radius: 999px;
+		background: var(--primary);
+		color: #fff;
+		font-size: 0.68rem;
+		font-weight: 800;
+		letter-spacing: 0.04em;
+	}
+
+	.pipi-theater__title-text {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 0.86rem;
+		font-weight: 700;
+	}
+
+	.pipi-theater__round {
+		flex: 0 0 auto;
+		width: 2.7rem;
+		height: 2.7rem;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		border: 1px solid rgb(255 255 255 / 0.18);
+		background: rgb(255 255 255 / 0.12);
+		backdrop-filter: blur(16px);
+		-webkit-backdrop-filter: blur(16px);
+		color: #fff;
+		cursor: pointer;
+		transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
+	}
+
+	.pipi-theater__round svg {
+		width: 1.3rem;
+		height: 1.3rem;
+	}
+
+	.pipi-theater__round:hover {
+		background: rgb(255 255 255 / 0.24);
+		transform: rotate(90deg) scale(1.06);
+	}
+
+	/* ── 中央播放键 ─────────────────────────────────── */
+	.pipi-theater__bigplay {
+		position: absolute;
+		width: clamp(4.2rem, 9vw, 6rem);
+		height: clamp(4.2rem, 9vw, 6rem);
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		border: 2px solid rgb(255 255 255 / 0.35);
+		background: color-mix(in oklab, var(--primary) 82%, #ffffff 18%);
+		color: #fff;
+		box-shadow:
+			0 18px 50px color-mix(in oklab, var(--primary) 45%, transparent),
+			inset 0 2px 0 rgb(255 255 255 / 0.4);
+		cursor: pointer;
+		transition:
+			transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+			opacity 240ms ease;
+	}
+
+	.pipi-theater__bigplay svg {
+		width: 46%;
+		height: 46%;
+	}
+
+	.pipi-theater__bigplay:hover {
+		transform: scale(1.08);
+	}
+
+	.pipi-theater__bigplay .is-pause,
+	.pipi-theater.is-playing .pipi-theater__bigplay .is-play {
+		display: none;
+	}
+
+	.pipi-theater.is-playing .pipi-theater__bigplay .is-pause {
+		display: block;
+	}
+
+	.pipi-theater.is-playing .pipi-theater__bigplay {
+		opacity: 0;
+		pointer-events: none;
+		transform: scale(0.86);
+	}
+
+	/* ── 左右切换按钮 ───────────────────────────────────
+	 * 竖直居中贴边，形态与顶部关闭圆钮同一套语言（毛玻璃圆 + 白色描边）。
+	 * 空闲时和其余控件一起淡出，移动端稍微内收避免贴到屏幕边缘。 */
+	.pipi-theater__nav {
+		position: absolute;
+		top: 50%;
+		z-index: 4;
+		display: none;
+		place-items: center;
+		width: clamp(2.6rem, 4.4vw, 3.4rem);
+		height: clamp(2.6rem, 4.4vw, 3.4rem);
+		margin-top: calc(clamp(2.6rem, 4.4vw, 3.4rem) / -2);
+		border: 1.5px solid rgb(255 255 255 / 0.28);
+		border-radius: 999px;
+		background: rgb(18 20 32 / 0.52);
+		color: #fff;
+		backdrop-filter: blur(14px) saturate(1.2);
+		-webkit-backdrop-filter: blur(14px) saturate(1.2);
+		box-shadow: 0 10px 28px -12px rgb(0 0 0 / 0.7);
+		cursor: pointer;
+		transition:
+			transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+			background-color 200ms ease,
+			border-color 200ms ease,
+			opacity 260ms ease;
+	}
+
+	.pipi-theater__nav svg {
+		width: 52%;
+		height: 52%;
+	}
+
+	.pipi-theater__nav--prev { left: clamp(0.7rem, 2.2vw, 1.8rem); }
+	.pipi-theater__nav--next { right: clamp(0.7rem, 2.2vw, 1.8rem); }
+
+	.pipi-theater__nav:hover {
+		border-color: color-mix(in oklab, var(--primary) 70%, #ffffff 30%);
+		background: color-mix(in oklab, var(--primary) 68%, rgb(18 20 32) 32%);
+		transform: scale(1.1);
+	}
+	.pipi-theater__nav--prev:hover { transform: translateX(-2px) scale(1.1); }
+	.pipi-theater__nav--next:hover { transform: translateX(2px) scale(1.1); }
+	.pipi-theater__nav:active { transform: scale(0.94); }
+
+	/* 只有传入播放列表（has-playlist）时才显示 */
+	.pipi-theater.has-playlist .pipi-theater__nav { display: grid; }
+	.pipi-theater.has-playlist.is-idle .pipi-theater__nav { opacity: 0; pointer-events: none; }
+
+	@media (max-width: 640px) {
+		.pipi-theater__nav {
+			top: auto;
+			bottom: calc(clamp(4.6rem, 15vh, 6.4rem));
+			margin-top: 0;
+		}
+	}
+
+	/* ── 底部控制条 ─────────────────────────────────── */
+	.pipi-theater__bar {
+		position: absolute;
+		left: clamp(0.6rem, 2vw, 1.4rem);
+		right: clamp(0.6rem, 2vw, 1.4rem);
+		bottom: clamp(0.6rem, 2vw, 1.4rem);
+		padding: 0.7rem 1rem 0.8rem;
+		border-radius: 1.6rem;
+		background: rgb(18 20 34 / 0.62);
+		border: 1px solid rgb(255 255 255 / 0.14);
+		backdrop-filter: blur(20px) saturate(1.3);
+		-webkit-backdrop-filter: blur(20px) saturate(1.3);
+		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+		transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.pipi-theater.is-idle .pipi-theater__top,
+	.pipi-theater.is-idle .pipi-theater__bar {
+		opacity: 0;
+		transform: translateY(8px);
+		pointer-events: none;
+	}
+
+	.pipi-theater__progress {
+		position: relative;
+		padding: 0.55rem 0;
+		cursor: pointer;
+		touch-action: none;
+	}
+
+	.pipi-theater__track {
+		position: relative;
+		height: 0.5rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.18);
+		transition: height 200ms cubic-bezier(0.22, 1, 0.36, 1);
+	}
+
+	.pipi-theater__progress:hover .pipi-theater__track,
+	.pipi-theater__progress.is-dragging .pipi-theater__track {
+		height: 0.72rem;
+	}
+
+	.pipi-theater__buffer,
+	.pipi-theater__fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: 999px;
+	}
+
+	.pipi-theater__buffer {
+		width: 0%;
+		background: rgb(255 255 255 / 0.24);
+	}
+
+	.pipi-theater__fill {
+		width: 0%;
+		background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 62%, #ffffff));
+	}
+
+	.pipi-theater__thumb {
+		position: absolute;
+		top: 50%;
+		left: 0%;
+		width: 1.15rem;
+		height: 1.15rem;
+		margin: -0.575rem 0 0 -0.575rem;
+		border-radius: 999px;
+		background: #fff;
+		box-shadow: 0 4px 14px color-mix(in oklab, var(--primary) 60%, transparent);
+		transform: scale(0.72);
+		transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.pipi-theater__progress:hover .pipi-theater__thumb,
+	.pipi-theater__progress.is-dragging .pipi-theater__thumb {
+		transform: scale(1);
+	}
+
+	.pipi-theater__tip {
+		position: absolute;
+		top: -1.7rem;
+		left: 0;
+		padding: 0.18rem 0.55rem;
+		border-radius: 999px;
+		background: #fff;
+		color: #111827;
+		font-size: 0.68rem;
+		font-weight: 800;
+		transform: translateX(-50%) scale(0.8);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 160ms ease, transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+	}
+
+	.pipi-theater__progress:hover .pipi-theater__tip,
+	.pipi-theater__progress.is-dragging .pipi-theater__tip {
+		opacity: 1;
+		transform: translateX(-50%) scale(1);
+	}
+
+	.pipi-theater__controls {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 0.3rem;
+		color: #fff;
+	}
+
+	.pipi-theater__spacer {
+		flex: 1 1 auto;
+	}
+
+	.pipi-theater__btn {
+		flex: 0 0 auto;
+		width: 2.4rem;
+		height: 2.4rem;
+		display: grid;
+		place-items: center;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.1);
+		color: #fff;
+		cursor: pointer;
+		transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+	}
+
+	.pipi-theater__btn:hover {
+		background: color-mix(in oklab, var(--primary) 70%, transparent);
+		transform: scale(1.1);
+	}
+
+	.pipi-theater__btn svg {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+
+	.pipi-theater__btn .is-pause,
+	.pipi-theater.is-playing #pipi-theater-toggle .is-play,
+	.pipi-theater__btn .is-exit,
+	.pipi-theater.is-fullscreen #pipi-theater-fullscreen .is-enter,
+	.pipi-theater__btn .is-off,
+	.pipi-theater.is-muted #pipi-theater-mute .is-on {
+		display: none;
+	}
+
+	.pipi-theater.is-playing #pipi-theater-toggle .is-pause,
+	.pipi-theater.is-fullscreen #pipi-theater-fullscreen .is-exit,
+	.pipi-theater.is-muted #pipi-theater-mute .is-off {
+		display: block;
+	}
+
+	.pipi-theater__time {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0 0.35rem;
+		font-size: 0.78rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: rgb(255 255 255 / 0.86);
+	}
+
+	.pipi-theater__time i {
+		font-style: normal;
+		opacity: 0.45;
+	}
+
+	/* 倍速 */
+	.pipi-theater__rate {
+		position: relative;
+	}
+
+	.pipi-theater__pill {
+		height: 2.4rem;
+		padding: 0 0.9rem;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.1);
+		color: #fff;
+		font-size: 0.78rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		cursor: pointer;
+		transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 200ms ease;
+	}
+
+	.pipi-theater__pill:hover,
+	.pipi-theater__pill[aria-expanded="true"] {
+		background: color-mix(in oklab, var(--primary) 70%, transparent);
+		transform: scale(1.06);
+	}
+
+	.pipi-theater__rate-menu {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 0.6rem);
+		display: flex;
+		flex-direction: column;
+		gap: 0.15rem;
+		padding: 0.4rem;
+		border-radius: 1.1rem;
+		background: rgb(18 20 34 / 0.9);
+		border: 1px solid rgb(255 255 255 / 0.14);
+		backdrop-filter: blur(20px);
+		-webkit-backdrop-filter: blur(20px);
+		box-shadow: 0 16px 40px rgb(0 0 0 / 0.45);
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(8px) scale(0.94);
+		transform-origin: 100% 100%;
+		transition:
+			opacity 200ms ease,
+			transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+			visibility 0s linear 200ms;
+	}
+
+	.pipi-theater__rate-menu.is-open {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition:
+			opacity 200ms ease,
+			transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+			visibility 0s linear 0s;
+	}
+
+	.pipi-theater__rate-item {
+		min-width: 4.2rem;
+		padding: 0.42rem 0.75rem;
+		border: 0;
+		border-radius: 0.7rem;
+		background: transparent;
+		color: rgb(255 255 255 / 0.82);
+		font-size: 0.78rem;
+		font-weight: 700;
+		text-align: center;
+		cursor: pointer;
+		transition: background-color 160ms ease, color 160ms ease;
+	}
+
+	.pipi-theater__rate-item:hover {
+		background: rgb(255 255 255 / 0.12);
+		color: #fff;
+	}
+
+	.pipi-theater__rate-item.is-active {
+		background: var(--primary);
+		color: #fff;
+	}
+
+	/* 音量 */
+	.pipi-theater__volume {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+	}
+
+	.pipi-theater__vol-track {
+		position: relative;
+		width: 4.6rem;
+		height: 0.42rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.2);
+		cursor: pointer;
+		touch-action: none;
+	}
+
+	.pipi-theater__vol-fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 70%;
+		border-radius: 999px;
+		background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 62%, #ffffff));
+	}
+
+	@media (max-width: 640px) {
+		.pipi-theater__vol-track {
+			display: none;
+		}
+		.pipi-theater__time {
+			font-size: 0.7rem;
+		}
+		.pipi-theater__bar {
+			padding: 0.55rem 0.7rem 0.65rem;
+			border-radius: 1.25rem;
+		}
+	}
+</style>
+
+<script is:inline data-swup-ignore-script>
+	(() => {
+		if (window.__pipiTheater) return;
+
+		const root = document.getElementById("pipi-theater");
+		const video = document.getElementById("pipi-theater-video");
+		if (!root || !video) return;
+
+		const $ = (id) => document.getElementById(id);
+		const els = {
+			title: $("pipi-theater-title"),
+			bigplay: $("pipi-theater-bigplay"),
+			toggle: $("pipi-theater-toggle"),
+			progress: $("pipi-theater-progress"),
+			fill: $("pipi-theater-fill"),
+			buffer: $("pipi-theater-buffer"),
+			thumb: $("pipi-theater-thumb"),
+			tip: $("pipi-theater-tip"),
+			cur: $("pipi-theater-cur"),
+			dur: $("pipi-theater-dur"),
+			rateBtn: $("pipi-theater-rate-btn"),
+			rateLabel: $("pipi-theater-rate-label"),
+			rateMenu: $("pipi-theater-rate-menu"),
+			mute: $("pipi-theater-mute"),
+			vol: $("pipi-theater-vol"),
+			volFill: $("pipi-theater-vol-fill"),
+			fullscreen: $("pipi-theater-fullscreen"),
+			prev: $("pipi-theater-prev"),
+			next: $("pipi-theater-next"),
+		};
+
+		const RATE_KEY = "rainzt.theater.rate.v1";
+		const VOL_KEY = "rainzt.theater.volume.v1";
+
+		let onClose = null;
+		let idleTimer = 0;
+		let isDragging = false;
+
+		/* 播放列表：open() 传入 playlist 时启用左右切换。
+		 * playlist 每项 { src, title?, poster? }，index 指向当前项。 */
+		let playlist = [];
+		let playlistIndex = -1;
+		let onTrackChange = null;
+		let resume = null;
+
+		const fmt = (sec) => {
+			if (!Number.isFinite(sec) || sec < 0) return "0:00";
+			const m = Math.floor(sec / 60);
+			const s = Math.floor(sec % 60);
+			return `${m}:${s < 10 ? "0" : ""}${s}`;
+		};
+
+		const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+		const readStore = (key, fallback) => {
+			try {
+				const raw = localStorage.getItem(key);
+				return raw === null ? fallback : Number.parseFloat(raw);
+			} catch {
+				return fallback;
+			}
+		};
+
+		const writeStore = (key, value) => {
+			try {
+				localStorage.setItem(key, String(value));
+			} catch {
+				/* 存储不可用时忽略 */
+			}
+		};
+
+		/* ── 空闲自动隐藏 ─────────────────────────────── */
+		const wake = () => {
+			root.classList.remove("is-idle");
+			window.clearTimeout(idleTimer);
+			idleTimer = window.setTimeout(() => {
+				if (video.paused || isDragging) return;
+				root.classList.add("is-idle");
+			}, 2600);
+		};
+
+		/* ── 进度条 ───────────────────────────────────── */
+		const ratioFromEvent = (clientX) => {
+			const rect = els.progress.getBoundingClientRect();
+			return clamp((clientX - rect.left) / (rect.width || 1), 0, 1);
+		};
+
+		const paintProgress = (ratio) => {
+			const pct = `${(ratio * 100).toFixed(2)}%`;
+			els.fill.style.width = pct;
+			els.thumb.style.left = pct;
+			els.progress.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
+		};
+
+		const seekTo = (ratio) => {
+			if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+			video.currentTime = ratio * video.duration;
+			paintProgress(ratio);
+			els.cur.textContent = fmt(video.currentTime);
+		};
+
+		const beginDrag = (event) => {
+			isDragging = true;
+			els.progress.classList.add("is-dragging");
+			els.progress.setPointerCapture?.(event.pointerId);
+			const ratio = ratioFromEvent(event.clientX);
+			paintProgress(ratio);
+			els.tip.textContent = fmt(ratio * (video.duration || 0));
+			els.tip.style.left = `${ratio * 100}%`;
+		};
+
+		const moveDrag = (event) => {
+			if (!isDragging) return;
+			const ratio = ratioFromEvent(event.clientX);
+			paintProgress(ratio);
+			els.tip.textContent = fmt(ratio * (video.duration || 0));
+			els.tip.style.left = `${ratio * 100}%`;
+		};
+
+		const endDrag = (event) => {
+			if (!isDragging) return;
+			isDragging = false;
+			els.progress.classList.remove("is-dragging");
+			seekTo(ratioFromEvent(event.clientX));
+			wake();
+		};
+
+		els.progress.addEventListener("pointerdown", (event) => {
+			event.preventDefault();
+			beginDrag(event);
+		});
+		els.progress.addEventListener("pointermove", (event) => {
+			if (isDragging) {
+				moveDrag(event);
+			} else {
+				const ratio = ratioFromEvent(event.clientX);
+				els.tip.textContent = fmt(ratio * (video.duration || 0));
+				els.tip.style.left = `${ratio * 100}%`;
+			}
+		});
+		els.progress.addEventListener("pointerup", endDrag);
+		els.progress.addEventListener("pointercancel", () => {
+			isDragging = false;
+			els.progress.classList.remove("is-dragging");
+		});
+		els.progress.addEventListener("keydown", (event) => {
+			if (event.key === "ArrowRight") seekTo(clamp(video.currentTime / (video.duration || 1) + 0.05, 0, 1));
+			if (event.key === "ArrowLeft") seekTo(clamp(video.currentTime / (video.duration || 1) - 0.05, 0, 1));
+		});
+
+		/* ── 倍速 ─────────────────────────────────────── */
+		const setRate = (rate) => {
+			const next = clamp(Number(rate) || 1, 0.25, 3);
+			video.playbackRate = next;
+			els.rateLabel.textContent = `${next.toFixed(next % 1 === 0 ? 1 : 2).replace(/0$/, "")}x`;
+			els.rateMenu.querySelectorAll("[data-rate]").forEach((item) => {
+				item.classList.toggle("is-active", Number(item.dataset.rate) === next);
+			});
+			writeStore(RATE_KEY, next);
+		};
+
+		const toggleRateMenu = (force) => {
+			const open = force ?? !els.rateMenu.classList.contains("is-open");
+			els.rateMenu.classList.toggle("is-open", open);
+			els.rateBtn.setAttribute("aria-expanded", String(open));
+		};
+
+		els.rateBtn.addEventListener("click", (event) => {
+			event.stopPropagation();
+			toggleRateMenu();
+		});
+		els.rateMenu.addEventListener("click", (event) => {
+			const item = event.target.closest("[data-rate]");
+			if (!item) return;
+			setRate(item.dataset.rate);
+			toggleRateMenu(false);
+		});
+		document.addEventListener("click", (event) => {
+			if (!root.classList.contains("is-open")) return;
+			if (event.target instanceof Node && !els.rateMenu.contains(event.target) && event.target !== els.rateBtn) {
+				toggleRateMenu(false);
+			}
+		});
+
+		/* ── 音量 ─────────────────────────────────────── */
+		// 统一音量通道：与音乐播放器、首页背景视频共用同一个音量
+		const volumeChannel = window.__pipiVolume || null;
+
+		const setVolume = (value, fromChannel) => {
+			const next = clamp(value, 0, 1);
+			video.volume = next;
+			video.muted = next === 0;
+			els.volFill.style.width = `${next * 100}%`;
+			els.vol.setAttribute("aria-valuenow", String(Math.round(next * 100)));
+			root.classList.toggle("is-muted", video.muted);
+			writeStore(VOL_KEY, next);
+			// 只在用户主动调节时写回通道，避免订阅事件与写入形成回环
+			if (volumeChannel && !fromChannel) volumeChannel.set(next);
+		};
+
+		if (volumeChannel) {
+			window.addEventListener("pipi:volume", (event) => {
+				if (!root.classList.contains("is-open")) return;
+				const detail = event?.detail || {};
+				setVolume(typeof detail.volume === "number" ? detail.volume : volumeChannel.get(), true);
+			});
+		}
+
+		els.mute.addEventListener("click", () => {
+			if (volumeChannel) {
+				volumeChannel.toggleMute();
+				return;
+			}
+			if (video.muted || video.volume === 0) {
+				setVolume(readStore(VOL_KEY, 0.7) || 0.7);
+			} else {
+				video.muted = true;
+				root.classList.add("is-muted");
+			}
+		});
+
+		const volFromEvent = (clientX) => {
+			const rect = els.vol.getBoundingClientRect();
+			return clamp((clientX - rect.left) / (rect.width || 1), 0, 1);
+		};
+		els.vol.addEventListener("pointerdown", (event) => {
+			event.preventDefault();
+			els.vol.setPointerCapture?.(event.pointerId);
+			setVolume(volFromEvent(event.clientX));
+			const move = (e) => setVolume(volFromEvent(e.clientX));
+			const up = () => {
+				els.vol.removeEventListener("pointermove", move);
+				els.vol.removeEventListener("pointerup", up);
+			};
+			els.vol.addEventListener("pointermove", move);
+			els.vol.addEventListener("pointerup", up);
+		});
+
+		/* ── 播放控制 ─────────────────────────────────── */
+		const togglePlay = () => {
+			if (video.paused) {
+				const p = video.play();
+				if (p && p.catch) p.catch(() => {});
+			} else {
+				video.pause();
+			}
+			wake();
+		};
+
+		els.toggle.addEventListener("click", togglePlay);
+		els.bigplay.addEventListener("click", togglePlay);
+		video.addEventListener("click", togglePlay);
+		video.addEventListener("dblclick", toggleFullscreen);
+
+		video.addEventListener("play", () => {
+			root.classList.add("is-playing");
+			wake();
+		});
+		video.addEventListener("pause", () => {
+			root.classList.remove("is-playing");
+			wake();
+		});
+		video.addEventListener("timeupdate", () => {
+			if (isDragging || !Number.isFinite(video.duration)) return;
+			paintProgress(clamp(video.currentTime / (video.duration || 1), 0, 1));
+			els.cur.textContent = fmt(video.currentTime);
+		});
+		video.addEventListener("loadedmetadata", () => {
+			els.dur.textContent = fmt(video.duration);
+		});
+		video.addEventListener("progress", () => {
+			if (!Number.isFinite(video.duration) || video.duration <= 0) return;
+			const buffered = video.buffered;
+			if (!buffered.length) return;
+			els.buffer.style.width = `${clamp((buffered.end(buffered.length - 1) / video.duration) * 100, 0, 100)}%`;
+		});
+		video.addEventListener("volumechange", () => {
+			root.classList.toggle("is-muted", video.muted || video.volume === 0);
+			els.volFill.style.width = `${(video.muted ? 0 : video.volume) * 100}%`;
+		});
+
+		/* ── 全屏 ─────────────────────────────────────── */
+		function toggleFullscreen() {
+			const doc = document;
+			const active = doc.fullscreenElement || doc.webkitFullscreenElement;
+			if (active) {
+				(doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
+				return;
+			}
+			const target = root;
+			(target.requestFullscreen || target.webkitRequestFullscreen)?.call(target);
+		}
+
+		els.fullscreen.addEventListener("click", toggleFullscreen);
+		const syncFullscreen = () => {
+			const active = document.fullscreenElement || document.webkitFullscreenElement;
+			root.classList.toggle("is-fullscreen", !!active);
+		};
+		document.addEventListener("fullscreenchange", syncFullscreen);
+		document.addEventListener("webkitfullscreenchange", syncFullscreen);
+
+		/* ── 键盘 ─────────────────────────────────────── */
+		document.addEventListener("keydown", (event) => {
+			if (!root.classList.contains("is-open")) return;
+			switch (event.key) {
+				case "Escape":
+					event.preventDefault();
+					close();
+					break;
+				case " ":
+				case "k":
+				case "K":
+					if (event.target instanceof HTMLButtonElement) return;
+					event.preventDefault();
+					togglePlay();
+					break;
+				case "ArrowRight":
+					event.preventDefault();
+					video.currentTime = clamp(video.currentTime + 5, 0, video.duration || 0);
+					wake();
+					break;
+				case "ArrowLeft":
+					event.preventDefault();
+					video.currentTime = clamp(video.currentTime - 5, 0, video.duration || 0);
+					wake();
+					break;
+				case "ArrowUp":
+					event.preventDefault();
+					setVolume(video.volume + 0.1);
+					wake();
+					break;
+				case "ArrowDown":
+					event.preventDefault();
+					setVolume(video.volume - 0.1);
+					wake();
+					break;
+				case "f":
+				case "F":
+					event.preventDefault();
+					toggleFullscreen();
+					break;
+				// 切上一个 / 下一个视频：PageUp/PageDown 与 J/L 两套键位
+				case "PageUp":
+				case "j":
+				case "J":
+					if (playlistIndex < 0) break;
+					event.preventDefault();
+					gotoTrack(playlistIndex - 1);
+					break;
+				case "PageDown":
+				case "l":
+				case "L":
+					if (playlistIndex < 0) break;
+					event.preventDefault();
+					gotoTrack(playlistIndex + 1);
+					break;
+				default:
+					break;
+			}
+		});
+
+		root.addEventListener("pointermove", wake);
+		root.addEventListener("pointerdown", wake);
+
+		/* ── 打开 / 关闭 ──────────────────────────────── */
+		function close() {
+			if (!root.classList.contains("is-open")) return;
+			root.classList.remove("is-open", "is-idle", "is-playing");
+			root.setAttribute("aria-hidden", "true");
+			document.documentElement.classList.remove("pipi-theater-open");
+			toggleRateMenu(false);
+
+			const snapshot = {
+				currentTime: video.currentTime,
+				rate: video.playbackRate,
+				muted: video.muted,
+				volume: video.volume,
+				paused: video.paused,
+			};
+			video.pause();
+			video.removeAttribute("src");
+			video.load();
+
+			if (document.fullscreenElement || document.webkitFullscreenElement) {
+				(document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+			}
+
+			if (typeof onClose === "function") {
+				try {
+					onClose(snapshot);
+				} catch {
+					/* 回调出错不影响关闭 */
+				}
+			}
+			onClose = null;
+			resume = null;
+			playlist = [];
+			playlistIndex = -1;
+			onTrackChange = null;
+			root.classList.remove("has-playlist");
+		}
+
+		/**
+		 * 切到播放列表中的第 index 项。
+		 * 只换源与标题，音量 / 倍速 / 静音沿用当前值，播放状态保持不变。
+		 */
+		function gotoTrack(index) {
+			if (!playlist.length) return;
+			const total = playlist.length;
+			const next = ((index % total) + total) % total;
+			const item = playlist[next];
+			if (!item || !item.src) return;
+			playlistIndex = next;
+
+			els.title.textContent = item.title || "视频播放";
+			if (item.poster) video.setAttribute("poster", item.poster);
+			else video.removeAttribute("poster");
+			video.setAttribute("src", item.src);
+			video.load();
+
+			const start = () => {
+				const p = video.play();
+				if (p && p.catch) p.catch(() => {});
+			};
+			if (video.readyState >= 1) start();
+			else video.addEventListener("loadedmetadata", start, { once: true });
+
+			if (typeof onTrackChange === "function") {
+				try {
+					onTrackChange(next, item);
+				} catch {
+					/* 回调出错不影响切换 */
+				}
+			}
+			wake();
+		}
+
+		function open(options = {}) {
+			const {
+				src,
+				poster,
+				title,
+				currentTime = 0,
+				muted = false,
+				rate,
+				onClose: cb,
+				playlist: list,
+				playlistIndex: startIndex,
+				onTrackChange: trackCb,
+			} = options;
+			if (!src) return;
+			onClose = cb || null;
+
+			// 播放列表：只有多于一项时才显示左右切换按钮
+			playlist = Array.isArray(list) ? list.filter((item) => item && item.src) : [];
+			onTrackChange = typeof trackCb === "function" ? trackCb : null;
+			playlistIndex = -1;
+			if (playlist.length > 1) {
+				const found = playlist.findIndex((item) => item.src === src);
+				playlistIndex = typeof startIndex === "number" ? startIndex : found;
+				root.classList.add("has-playlist");
+			} else {
+				root.classList.remove("has-playlist");
+			}
+
+			root.classList.add("is-open");
+			root.classList.remove("is-idle");
+			root.setAttribute("aria-hidden", "false");
+			document.documentElement.classList.add("pipi-theater-open");
+
+			els.title.textContent = title || "视频播放";
+			if (poster) video.setAttribute("poster", poster);
+			else video.removeAttribute("poster");
+			video.setAttribute("src", src);
+			video.load();
+
+			// 音量优先取全站统一通道，其次才是影院自己的旧键
+			const storedVolume = volumeChannel ? volumeChannel.get() : readStore(VOL_KEY, 0.7);
+			video.volume = Number.isFinite(storedVolume) ? clamp(storedVolume, 0, 1) : 0.7;
+			video.muted = !!muted;
+			setRate(rate ?? readStore(RATE_KEY, 1));
+			if (volumeChannel) {
+				els.volFill.style.width = `${video.volume * 100}%`;
+				els.vol.setAttribute("aria-valuenow", String(Math.round(video.volume * 100)));
+				root.classList.toggle("is-muted", video.muted || video.volume === 0);
+			}
+
+			const start = () => {
+				if (currentTime > 0) {
+					try {
+						video.currentTime = currentTime;
+					} catch {
+						/* 元数据未就绪时忽略 */
+					}
+				}
+				const p = video.play();
+				if (p && p.catch) p.catch(() => {});
+			};
+
+			if (video.readyState >= 1) start();
+			else video.addEventListener("loadedmetadata", start, { once: true });
+
+			wake();
+		}
+
+		root.querySelectorAll("[data-theater-close]").forEach((node) => {
+			node.addEventListener("click", close);
+		});
+
+		/* 左右切换：阻止冒泡，避免点按钮时被舞台层的「点击切换播放」截走 */
+		const stepTrack = (dir) => (event) => {
+			event.preventDefault();
+			event.stopPropagation();
+			if (playlistIndex < 0) return;
+			gotoTrack(playlistIndex + dir);
+		};
+		els.prev?.addEventListener("click", stepTrack(-1));
+		els.next?.addEventListener("click", stepTrack(1));
+
+		window.__pipiTheater = {
+			open,
+			close,
+			isOpen: () => root.classList.contains("is-open"),
+			/** 播放列表可用时切到上一项 / 下一项 */
+			prev: () => playlistIndex >= 0 && gotoTrack(playlistIndex - 1),
+			next: () => playlistIndex >= 0 && gotoTrack(playlistIndex + 1),
+			hasPlaylist: () => playlist.length > 1,
+		};
+	})();
+</script>

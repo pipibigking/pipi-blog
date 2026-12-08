@@ -72,12 +72,54 @@ html[data-site-theme="pure"] body {
 	padding: 0 !important;
 	overflow: visible !important;
 	overflow-x: clip !important;
+	/* 让 body 成为独立层叠上下文：氛围层用 z-index:-1 贴在 body 背景之上、
+	 * 内容之下，不会盖住正文，也不会被 body 背景吃掉。 */
+	isolation: isolate;
 }
 
 /* 选中文本：用主题色淡淡铺一层，保持阅读器的克制感 */
 html[data-site-theme="pure"] ::selection {
 	background: color-mix(in oklab, var(--pure-accent) 22%, transparent);
 	color: var(--pure-ink);
+}
+
+/* ==========================================================================
+   0. 纸面氛围层
+   --------------------------------------------------------------------------
+   简洁主题原本是纯色平铺，宽屏下两侧只剩大片死白。这里叠三层很轻的氛围：
+     1. 两团主题色径向光晕，贴在左上与右下，给纸面一点温度
+     2. 一层极淡的点阵，暗示「稿纸」，同时给滚动提供参照物
+     3. SVG 噪点（3% 透明度），消掉渐变的色带
+   全部 pointer-events: none 且固定定位，不参与布局、不拦截点击。
+   ========================================================================== */
+html[data-site-theme="pure"] body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background:
+		radial-gradient(46rem 34rem at 6% -6%, color-mix(in oklab, var(--pure-accent) 11%, transparent), transparent 62%),
+		radial-gradient(40rem 32rem at 98% 104%, color-mix(in oklab, var(--pure-accent) 9%, transparent), transparent 60%);
+}
+
+html[data-site-theme="pure"] body::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: 0.55;
+	background-image:
+		radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--pure-ink) 9%, transparent) 1px, transparent 0);
+	background-size: 26px 26px;
+	/* 点阵只在中段可见，两侧用遮罩淡出，避免和光晕打架 */
+	-webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+	mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+html.dark[data-site-theme="pure"] body::after {
+	opacity: 0.4;
 }
 
 /* ==========================================================================
@@ -243,11 +285,16 @@ html[data-site-theme="pure"] body:has(#post-container) #right-sidebar :is(
 	display: none !important;
 }
 
-/* 其余页面（关于 / 归档 / 友链…）：单栏排版，收窄到 54rem 的舒适阅读宽度。
+/* 其余页面（关于 / 归档 / 友链…）：单栏排版。
  * 关键点：把外壳宽度降到 body 上，头部宽度随之派生，
- * 于是导航条的左右边界始终与当前页面的内容栏严格对齐。 */
+ * 于是导航条的左右边界始终与当前页面的内容栏严格对齐。
+ *
+ * 宽度从 54rem 放宽到 84rem：54rem 在 1920 宽屏上只占不到一半，
+ * 左右各留出五百多像素空白，页面看起来像一条被挤在中间的窄带。
+ * 关于页本身已经是「主栏 + 侧栏」双栏，放宽后两栏都能拿到舒服的行长，
+ * 导航栏也随之铺开，视觉上不再是「上面一条窄条、下面一条窄条」。 */
 html[data-site-theme="pure"] body:not(.post-list-page):not(:has(#post-container)) {
-	--pure-shell-width: min(100%, 54rem);
+	--pure-shell-width: min(100%, 84rem);
 	--pure-header-width: calc(var(--pure-shell-width) - var(--pure-shell-gutter) * 2);
 }
 

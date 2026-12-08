@@ -37,7 +37,10 @@ const {
 
 		const markLocalPreview = () => {
 			document.documentElement.dataset.analyticsMode = "local";
+			// 统计页（#analytics-page）自带演示数据与状态条，不参与这里的「不统计」覆盖，
+			// 否则它会把统计页自己的概览数字全部改写成「不统计」。
 			document.querySelectorAll("[data-umami-pageviews], [data-umami-stat]").forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = "不统计";
 			});
 			document.querySelectorAll(".waline-pageview-count").forEach((element) => {
@@ -262,17 +265,21 @@ const {
 
 		function renderSiteStats(stats, todayStats) {
 			document.querySelectorAll('[data-umami-stat="todayVisitors"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = todayStats ? formatNumber(todayStats.visitors) : "加载中";
 			});
 			document.querySelectorAll('[data-umami-stat="todayPageviews"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = todayStats ? formatNumber(todayStats.pageviews) : "加载中";
 			});
 			document.querySelectorAll('[data-umami-stat="visitors"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = stats
 					? formatNumber((Number(stats.visitors) || 0) + historicalVisitorCount)
 					: "加载中";
 			});
 			document.querySelectorAll('[data-umami-stat="pageviews"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = stats
 					? formatNumber((Number(stats.pageviews) || 0) + historicalPageviewCount)
 					: "加载中";
@@ -327,12 +334,15 @@ const {
 				element.textContent = "加载中";
 			});
 			document.querySelectorAll('[data-umami-stat="visitors"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = "加载中";
 			});
 			document.querySelectorAll('[data-umami-stat="pageviews"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = "加载中";
 			});
 			document.querySelectorAll('[data-umami-stat="todayVisitors"], [data-umami-stat="todayPageviews"]').forEach((element) => {
+				if (element.closest("#analytics-page")) return;
 				element.textContent = "加载中";
 			});
 			document.querySelectorAll("[data-friend-clicks-value]").forEach((element) => {

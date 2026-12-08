@@ -360,8 +360,8 @@ function selectBuiltInWallpaper(index: number) {
 		bannerCarouselEnabled = false;
 		setBannerCarouselEnabled(false);
 	}
-	if (wallpaperMode === WALLPAPER_NONE) {
-		switchWallpaperMode(WALLPAPER_BANNER);
+	if (wallpaperMode !== WALLPAPER_FULLSCREEN && wallpaperMode !== WALLPAPER_OVERLAY) {
+		switchWallpaperMode(WALLPAPER_FULLSCREEN);
 	}
 }
 
@@ -854,32 +854,32 @@ $effect(() => {
     <nav class="mobile-settings-nav" aria-label="显示设置分类">
             <button
                 type="button"
-                class="mobile-settings-tab"
-                class:mobile-settings-tab-active={mobileSettingsTab === "appearance"}
+                class="mobile-settings-tab ui-btn"
+                class:is-active={mobileSettingsTab === "appearance"}
                 aria-pressed={mobileSettingsTab === "appearance"}
                 onclick={() => selectMobileSettingsTab("appearance")}
             >
-                <Icon icon="material-symbols:palette-outline" class="text-[1.05rem]" />
+                <span class="ui-btn__icon"><Icon icon="material-symbols:palette-outline" /></span>
                 <span>外观</span>
             </button>
             <button
                 type="button"
-                class="mobile-settings-tab"
-                class:mobile-settings-tab-active={mobileSettingsTab === "wallpaper"}
+                class="mobile-settings-tab ui-btn"
+                class:is-active={mobileSettingsTab === "wallpaper"}
                 aria-pressed={mobileSettingsTab === "wallpaper"}
                 onclick={() => selectMobileSettingsTab("wallpaper")}
             >
-                <Icon icon="material-symbols:wallpaper" class="text-[1.05rem]" />
+                <span class="ui-btn__icon"><Icon icon="material-symbols:wallpaper" /></span>
                 <span>壁纸</span>
             </button>
             <button
                 type="button"
-                class="mobile-settings-tab"
-                class:mobile-settings-tab-active={mobileSettingsTab === "preferences"}
+                class="mobile-settings-tab ui-btn"
+                class:is-active={mobileSettingsTab === "preferences"}
                 aria-pressed={mobileSettingsTab === "preferences"}
                 onclick={() => selectMobileSettingsTab("preferences")}
             >
-                <Icon icon="material-symbols:tune-rounded" class="text-[1.05rem]" />
+                <span class="ui-btn__icon"><Icon icon="material-symbols:tune-rounded" /></span>
                 <span>偏好</span>
             </button>
     </nav>
@@ -935,44 +935,26 @@ $effect(() => {
                     </div>
                 </button>
             </div>
-            <div class="flex gap-2">
+            <!-- 只保留「全屏」与「透明」两种壁纸效果；banner / none 已下线。
+                 按钮改用全站共享的 .ui-btn：与站点主题下拉、视频面板同一套视觉。 -->
+            <div class="grid grid-cols-2 gap-2">
                 <button
-                    class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-                    class:opacity-60={wallpaperMode !== WALLPAPER_BANNER}
-                    class:bg-(--btn-regular-bg-hover)={wallpaperMode === WALLPAPER_BANNER}
-                    onclick={() => switchWallpaperMode(WALLPAPER_BANNER)}
-                >
-                    <Icon icon="material-symbols:image-outline" class="text-[1.25rem] shrink-0"></Icon>
-                    <span class="text-xs font-medium">{i18n(I18nKey.wallpaperBannerMode)}</span>
-                </button>
-                <button
-                    class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-                    class:opacity-60={wallpaperMode !== WALLPAPER_FULLSCREEN}
-                    class:bg-(--btn-regular-bg-hover)={wallpaperMode === WALLPAPER_FULLSCREEN}
+                    class="ui-btn wallpaper-mode-chip"
+                    class:is-active={wallpaperMode === WALLPAPER_FULLSCREEN}
+                    aria-pressed={wallpaperMode === WALLPAPER_FULLSCREEN}
                     onclick={() => switchWallpaperMode(WALLPAPER_FULLSCREEN)}
                 >
-                    <Icon icon="material-symbols:wallpaper" class="text-[1.25rem] shrink-0"></Icon>
-                    <span class="text-xs font-medium">{i18n(I18nKey.wallpaperFullscreenMode)}</span>
+                    <span class="ui-btn__icon"><Icon icon="material-symbols:wallpaper"></Icon></span>
+                    <span>{i18n(I18nKey.wallpaperFullscreenMode)}</span>
                 </button>
-            </div>
-            <div class="flex gap-2 mt-2">
                 <button
-                    class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-                    class:opacity-60={wallpaperMode !== WALLPAPER_OVERLAY}
-                    class:bg-(--btn-regular-bg-hover)={wallpaperMode === WALLPAPER_OVERLAY}
+                    class="ui-btn wallpaper-mode-chip"
+                    class:is-active={wallpaperMode === WALLPAPER_OVERLAY}
+                    aria-pressed={wallpaperMode === WALLPAPER_OVERLAY}
                     onclick={() => switchWallpaperMode(WALLPAPER_OVERLAY)}
                 >
-                    <Icon icon="material-symbols:full-coverage-outline-rounded" class="text-[1.25rem] shrink-0"></Icon>
-                    <span class="text-xs font-medium">{i18n(I18nKey.wallpaperOverlayMode)}</span>
-                </button>
-                <button
-                    class="flex-1 btn-regular rounded-md py-2 px-3 flex items-center justify-center gap-2 active:scale-95 transition-all relative overflow-hidden"
-                    class:opacity-60={wallpaperMode !== WALLPAPER_NONE}
-                    class:bg-(--btn-regular-bg-hover)={wallpaperMode === WALLPAPER_NONE}
-                    onclick={() => switchWallpaperMode(WALLPAPER_NONE)}
-                >
-                    <Icon icon="material-symbols:hide-image-outline" class="text-[1.25rem] shrink-0"></Icon>
-                    <span class="text-xs font-medium">{i18n(I18nKey.wallpaperNoneMode)}</span>
+                    <span class="ui-btn__icon"><Icon icon="material-symbols:full-coverage-outline-rounded"></Icon></span>
+                    <span>{i18n(I18nKey.wallpaperOverlayMode)}</span>
                 </button>
             </div>
         </div>
@@ -1456,29 +1438,18 @@ $effect(() => {
             background var(--card-bg)
             box-shadow 0 7px 12px -12px rgba(15, 23, 42, 0.44)
 
+        /* 分类标签与壁纸模式按钮的视觉全部交给全站共享的 .ui-btn，
+         * 这里只保留布局相关的微调，避免两套样式互相覆盖。 */
         .mobile-settings-tab
-            display flex
             min-height 2.5rem
-            align-items center
-            justify-content center
-            gap 0.3rem
-            border-radius 0.75rem
-            background var(--btn-regular-bg)
-            color var(--btn-content)
             font-size 0.78rem
             font-weight 700
-            transition transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease
-
-            &:active
-                transform scale(0.97)
-
-            &.mobile-settings-tab-active
-                background var(--primary)
-                color white
-                box-shadow unquote("0 7px 15px -9px hsla(var(--hue), 82%, 50%, 0.46)")
 
         .mobile-settings-section-hidden
             display none
+
+        .wallpaper-mode-chip
+            font-size 0.78rem
 
         .wallpaper-picker-scroll
             contain layout paint style
@@ -1560,25 +1531,7 @@ $effect(() => {
                 box-shadow 0 7px 12px -12px rgba(15, 23, 42, 0.44)
 
             .mobile-settings-tab
-                display flex
                 min-height 2.75rem
-                align-items center
-                justify-content center
-                gap 0.3rem
-                border-radius 0.75rem
-                background var(--btn-regular-bg)
-                color var(--btn-content)
-                font-size 0.78rem
-                font-weight 700
-                transition transform 160ms ease, background-color 160ms ease, color 160ms ease, box-shadow 160ms ease
-
-                &:active
-                    transform scale(0.97)
-
-                &.mobile-settings-tab-active
-                    background var(--primary)
-                    color white
-                    box-shadow unquote("0 7px 15px -9px hsla(var(--hue), 82%, 50%, 0.46)")
 
             .mobile-settings-section-hidden
                 display none

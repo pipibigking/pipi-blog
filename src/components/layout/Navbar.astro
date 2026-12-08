@@ -232,7 +232,7 @@ if (isLocalSrcLogo) {
         {bgPlayerUrls.length > 0 && (
             <div
                 id="bg-player-panel"
-                class="float-panel float-panel-closed absolute transition-all right-16 p-2 pt-4.5 w-80 z-50"
+                class="float-panel ui-menu-anchor float-panel-closed absolute transition-all right-16 w-80 z-50 !p-0 !pt-0"
                 role="dialog"
                 aria-label={tVideoSettings}
                 data-video-names={JSON.stringify(bgPlayerNames)}
@@ -243,66 +243,97 @@ if (isLocalSrcLogo) {
                 data-i18n-sound-on={tVideoSoundOn}
                 data-i18n-sound-off={tVideoSoundOff}
             >
-                <div class="px-2 pb-2 max-h-[72vh] overflow-y-auto custom-scrollbar">
-                    <div class="flex items-center justify-between gap-2 mb-2 text-sm font-bold">
-                        <span class="flex items-center gap-2">
-                            <Icon is:inline name="material-symbols:movie-outline" class="text-[1.15rem] text-(--primary)" />
-                            <span>{tVideoSettings}</span>
-                        </span>
-                        <button type="button" id="bg-panel-close-btn" class="btn-plain w-8 h-8 flex items-center justify-center rounded-lg" aria-label="关闭">
-                            <Icon is:inline name="material-symbols:close-rounded" class="text-[1.1rem]" />
-                        </button>
+                <div class="ui-menu !p-0">
+                  <!-- 头部：与「外观」下拉同一套竖条标题语言，关闭钮换成图标小底板 -->
+                  <div class="flex items-center gap-2 px-3.5 pt-3.5 pb-2">
+                    <div class="ui-menu__head !mb-0 flex-1 min-w-0">
+                      <span class="truncate">{tVideoSettings}</span>
+                      <Icon is:inline name="material-symbols:movie-outline" class="ui-menu__head-icon" />
                     </div>
-                    <div id="bg-player-track-name" class="text-[0.7rem] text-(--content-meta) mb-2 truncate">{tVideoPlaying}：—</div>
-                    <div class="mb-2 flex gap-1.5">
-                        <button type="button" id="bg-panel-playpause-btn" class="btn-regular flex-1 rounded-lg py-2 text-xs flex items-center justify-center gap-1.5">
-                            <Icon is:inline name="material-symbols:play-arrow-rounded" class="text-[1.05rem]" />
-                            <span id="bg-panel-playpause-label">{tVideoPlay}</span>
+                    <button type="button" id="bg-panel-close-btn" class="ui-menu__item-icon !w-8 !h-8 shrink-0 cursor-pointer transition-transform active:scale-90" aria-label="关闭">
+                      <Icon is:inline name="material-symbols:close-rounded" />
+                    </button>
+                  </div>
+
+                  <div class="px-3.5 pb-3.5 max-h-[68vh] overflow-y-auto custom-scrollbar">
+                    <!-- 正在播放：作为一行状态而不是灰色小字 -->
+                    <div class="an-now mb-2.5">
+                      <span class="an-now__wave" aria-hidden="true"><i></i><i></i><i></i></span>
+                      <span class="an-now__label">{tVideoPlaying}</span>
+                      <span id="bg-player-track-name" class="an-now__name">—</span>
+                    </div>
+
+                    <!-- 主操作：不用渐变实底，改成与选项同族的整行按钮，
+                         只是选中态常亮 + 图标小底板加深，保持面板内只有一种按钮形态 -->
+                    <button
+                        type="button"
+                        id="bg-panel-theater-btn"
+                        class="ui-menu__item is-active w-full mb-1.5"
+                    >
+                        <span class="ui-menu__item-icon"><Icon is:inline name="material-symbols:theaters-rounded" /></span>
+                        <span class="ui-menu__item-label">沉浸观看</span>
+                        <Icon is:inline name="material-symbols:arrow-outward-rounded" class="ui-menu__item-check !opacity-60 !scale-100" />
+                    </button>
+
+                    <div class="ui-menu__list mb-2.5">
+                      <div class="flex gap-1.5">
+                        <button type="button" id="bg-panel-playpause-btn" class="ui-menu__item flex-1">
+                            <span class="ui-menu__item-icon"><Icon is:inline name="material-symbols:play-arrow-rounded" /></span>
+                            <span class="ui-menu__item-label" id="bg-panel-playpause-label">{tVideoPlay}</span>
                         </button>
                         {hasBgPlayerMultiple && (
                             <>
-                                <button type="button" id="bg-panel-prev-btn" class="btn-regular w-10 rounded-lg py-2 flex items-center justify-center" title={tVideoPrev} aria-label={tVideoPrev}>
-                                    <Icon is:inline name="material-symbols:chevron-left-rounded" class="text-[1.1rem]" />
+                                <button type="button" id="bg-panel-prev-btn" class="ui-menu__item !w-auto !px-2.5" title={tVideoPrev} aria-label={tVideoPrev}>
+                                    <span class="ui-menu__item-icon"><Icon is:inline name="material-symbols:chevron-left-rounded" /></span>
                                 </button>
-                                <button type="button" id="bg-panel-next-btn" class="btn-regular w-10 rounded-lg py-2 flex items-center justify-center" title={tVideoNext} aria-label={tVideoNext}>
-                                    <Icon is:inline name="material-symbols:chevron-right-rounded" class="text-[1.1rem]" />
+                                <button type="button" id="bg-panel-next-btn" class="ui-menu__item !w-auto !px-2.5" title={tVideoNext} aria-label={tVideoNext}>
+                                    <span class="ui-menu__item-icon"><Icon is:inline name="material-symbols:chevron-right-rounded" /></span>
                                 </button>
                             </>
                         )}
+                      </div>
                     </div>
+
                     {hasBgPlayerMultiple && (
-                        <div class="mb-2">
-                            <div class="text-[0.7rem] font-semibold text-(--content-meta) mb-1.5">播放列表</div>
-                            <div id="bg-player-track-list" class="flex flex-col gap-1 max-h-44 overflow-y-auto pr-0.5 custom-scrollbar">
+                        <div class="mb-2.5">
+                            <div class="ui-menu__head !text-[0.82rem] !mb-1.5"><span>播放列表</span></div>
+                            <div id="bg-player-track-list" class="ui-menu__list max-h-44 overflow-y-auto pr-0.5 custom-scrollbar">
                                 {bgPlayerNames.map((name, i) => (
-                                    <button type="button" data-track-index={i} class="bg-player-track-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[0.72rem] transition-colors btn-regular">
+                                    <button type="button" data-track-index={i} class="bg-player-track-btn ui-menu__item !py-2">
                                         <span class="bg-player-track-dot w-1.5 h-1.5 rounded-full bg-(--content-meta) opacity-40 shrink-0"></span>
-                                        <span class="truncate flex-1">{i + 1}. {name}</span>
+                                        <span class="ui-menu__item-label truncate">{i + 1}. {name}</span>
                                     </button>
                                 ))}
                             </div>
                         </div>
                     )}
-                    <div class="text-[0.7rem] font-semibold text-(--content-meta) mb-1.5">{tVideoSound}</div>
-                    <button type="button" id="bg-panel-sound-btn" class="bg-player-sound-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors btn-regular">
-                        <Icon is:inline name="material-symbols:volume-up-rounded" class="bg-player-sound-on-icon text-[1rem] text-(--primary)" />
-                        <Icon is:inline name="material-symbols:volume-off-rounded" class="bg-player-sound-off-icon text-[1rem] text-(--primary) hidden" />
-                        <span class="flex-1" id="bg-panel-sound-label">{tVideoSoundOn}</span>
-                        <Icon is:inline name="material-symbols:check-rounded" class="bg-player-sound-check text-[1rem] text-(--primary)" />
-                    </button>
-                    <div class="text-[0.7rem] font-semibold text-(--content-meta) mb-1.5 mt-2">{tVideoCycleMode}</div>
-                    <div class="flex flex-col gap-1.5" role="radiogroup" aria-label={tVideoCycleMode}>
-                        <button type="button" data-cycle="loop" class="bg-player-cycle-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors btn-regular">
-                            <Icon is:inline name="material-symbols:repeat-rounded" class="text-[1rem] text-(--primary)" />
-                            <span class="flex-1">{tVideoCycleLoop}</span>
-                            <Icon is:inline name="material-symbols:check-rounded" class="bg-player-cycle-check text-[1rem] text-(--primary) opacity-0" />
+
+                    <div class="ui-menu__head !text-[0.82rem] !mb-1.5"><span>{tVideoSound}</span></div>
+                    <div class="ui-menu__list mb-2.5">
+                      <button type="button" id="bg-panel-sound-btn" class="bg-player-sound-btn ui-menu__item w-full">
+                          <span class="ui-menu__item-icon">
+                              <Icon is:inline name="material-symbols:volume-up-rounded" class="bg-player-sound-on-icon" />
+                              <Icon is:inline name="material-symbols:volume-off-rounded" class="bg-player-sound-off-icon hidden" />
+                          </span>
+                          <span class="ui-menu__item-label" id="bg-panel-sound-label">{tVideoSoundOn}</span>
+                          <span class="ui-menu__item-check"><Icon is:inline name="material-symbols:check-circle-rounded" /></span>
+                      </button>
+                    </div>
+
+                    <div class="ui-menu__head !text-[0.82rem] !mb-1.5"><span>{tVideoCycleMode}</span></div>
+                    <div class="ui-menu__list" role="radiogroup" aria-label={tVideoCycleMode}>
+                        <button type="button" data-cycle="loop" class="bg-player-cycle-btn ui-menu__item w-full">
+                            <span class="ui-menu__item-icon"><Icon is:inline name="material-symbols:repeat-rounded" /></span>
+                            <span class="ui-menu__item-label">{tVideoCycleLoop}</span>
+                            <span class="ui-menu__item-check"><Icon is:inline name="material-symbols:check-circle-rounded" /></span>
                         </button>
-                        <button type="button" data-cycle="next" class="bg-player-cycle-btn w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left text-xs transition-colors btn-regular">
-                            <Icon is:inline name="material-symbols:skip-next-rounded" class="text-[1rem] text-(--primary)" />
-                            <span class="flex-1">{tVideoCycleNext}</span>
-                            <Icon is:inline name="material-symbols:check-rounded" class="bg-player-cycle-check text-[1rem] text-(--primary) opacity-0" />
+                        <button type="button" data-cycle="next" class="bg-player-cycle-btn ui-menu__item w-full">
+                            <span class="ui-menu__item-icon"><Icon is:inline name="material-symbols:skip-next-rounded" /></span>
+                            <span class="ui-menu__item-label">{tVideoCycleNext}</span>
+                            <span class="ui-menu__item-check"><Icon is:inline name="material-symbols:check-circle-rounded" /></span>
                         </button>
                     </div>
+                  </div>
                 </div>
             </div>
         )}
@@ -344,20 +375,19 @@ function loadButtonScript() {
         const ppPath = document.querySelector("#bg-panel-playpause-btn svg path");
         if (ppPath) ppPath.setAttribute("d", playing ? PAUSE_ICON_PATH : PLAY_ICON_PATH);
 
+        // 标签「正在播放」已在 DOM 里独立成列，这里只写曲名
         const trackName = document.getElementById("bg-player-track-name");
-        if (trackName) trackName.textContent = labelPlaying + "：" + (names[state.index] || "Video " + (state.index + 1));
+        if (trackName) trackName.textContent = names[state.index] || "Video " + (state.index + 1);
 
         document.querySelectorAll(".bg-player-track-btn").forEach(function (btn) {
             const active = Number(btn.getAttribute("data-track-index")) === state.index;
-            btn.classList.toggle("active", active);
+            btn.classList.toggle("is-active", active);
             const dot = btn.querySelector(".bg-player-track-dot");
             if (dot) (dot as HTMLElement).style.opacity = active ? "1" : "0.4";
         });
         document.querySelectorAll(".bg-player-cycle-btn").forEach(function (btn) {
             const active = btn.getAttribute("data-cycle") === state.cycle;
-            btn.classList.toggle("active", active);
-            const check = btn.querySelector(".bg-player-cycle-check");
-            if (check) (check as HTMLElement).style.opacity = active ? "1" : "0";
+            btn.classList.toggle("is-active", active);
         });
 
         const soundOn = state.muted === false;
@@ -370,11 +400,7 @@ function loadButtonScript() {
         if (onIcon) onIcon.classList.toggle("hidden", !soundOn);
         if (offIcon) offIcon.classList.toggle("hidden", soundOn);
         const soundBtn = document.getElementById("bg-panel-sound-btn");
-        if (soundBtn) {
-            soundBtn.classList.toggle("active", soundOn);
-            const check = soundBtn.querySelector(".bg-player-sound-check");
-            if (check) (check as HTMLElement).style.opacity = soundOn ? "1" : "0";
-        }
+        if (soundBtn) soundBtn.classList.toggle("is-active", soundOn);
     }
 
     function setMobileMenuOpen(open: boolean) {
@@ -531,6 +557,12 @@ function loadButtonScript() {
     if (soundBtn) soundBtn.onclick = function () {
         const state = bgBridge.__bgPlayerState ? bgBridge.__bgPlayerState() : null;
         videoCmd("sound", state && state.muted === false ? "off" : "on");
+    };
+    // 沉浸观看：把当前背景视频交给全局影院播放器，并收起设置面板
+    const theaterBtn = document.getElementById("bg-panel-theater-btn");
+    if (theaterBtn) theaterBtn.onclick = function () {
+        document.getElementById("bg-player-panel")?.classList.add("float-panel-closed");
+        videoCmd("theater");
     };
 }
 

@@ -2,6 +2,12 @@
 import ClientPagination from "@components/common/ClientPagination.svelte";
 import { untrack } from "svelte";
 import type { FavoriteVideo } from "@/types/favorites";
+import {
+	clearCachedSnapshot,
+	fetchFavorites,
+	readCachedSnapshot,
+	writeCachedSnapshot,
+} from "@/utils/favorites-live";
 
 interface FolderOption {
 	id: number;
@@ -13,14 +19,91 @@ interface Props {
 	items: FavoriteVideo[];
 	folders: FolderOption[];
 	itemsPerPage?: number;
+	/** B 站 UID：传入后启用实时同步 */
+	uid?: string;
+	/** 构建期快照的抓取时间（毫秒） */
+	cacheFetchedAt?: number;
 }
 
-let { items, folders, itemsPerPage = 24 }: Props = $props();
+let {
+	items: initialItems,
+	folders: initialFolders,
+	itemsPerPage = 24,
+	uid = "",
+	cacheFetchedAt = 0,
+}: Props = $props();
+
+/* 数据源：先用构建期快照秒开，再被实时接口的结果整体替换 */
+let items = $state<FavoriteVideo[]>(untrack(() => initialItems));
+let folders = $state<FolderOption[]>(untrack(() => initialFolders));
+let syncState = $state<"idle" | "syncing" | "live" | "cache">(
+	untrack(() => (initialItems.length ? "cache" : "idle")),
+);
+let syncProgress = $state({ done: 0, total: 0 });
+let lastSyncedAt = $state<number>(untrack(() => cacheFetchedAt));
 
 let searchQuery = $state("");
 let activeFolder = $state(untrack(() => String(folders[0]?.id ?? "all")));
 let sortBy = $state<"fav-desc" | "fav-asc" | "views-desc">("fav-desc");
 let currentPage = $state(1);
+
+async function sync(force = false) {
+	if (!uid) return;
+	if (force) clearCachedSnapshot();
+
+	// 命中本地缓存（10 分钟内）就直接用，不再打接口
+	if (!force) {
+		const cached = readCachedSnapshot();
+		if (cached) {
+			applySnapshot(cached.videos, cached.folders, cached.fetchedAt, "live");
+			return;
+		}
+	}
+
+	syncState = "syncing";
+	syncProgress = { done: 0, total: 0 };
+	try {
+		const snapshot = await fetchFavorites(uid, (done, total) => {
+			syncProgress = { done, total };
+		});
+		writeCachedSnapshot(snapshot);
+		applySnapshot(snapshot.videos, snapshot.folders, snapshot.fetchedAt, "live");
+	} catch {
+		// 拉取失败保留快照，页面照常可用
+		syncState = items.length ? "cache" : "idle";
+	}
+}
+
+function applySnapshot(
+	nextVideos: FavoriteVideo[],
+	nextFolders: FolderOption[],
+	fetchedAt: number,
+	state: "live" | "cache",
+) {
+	items = nextVideos;
+	folders = nextFolders;
+	lastSyncedAt = fetchedAt;
+	syncState = state;
+	// 当前选中的收藏夹在新列表里不存在就回到「全部」
+	if (
+		activeFolder !== "all" &&
+		!nextFolders.some((f) => String(f.id) === activeFolder)
+	) {
+		activeFolder = "all";
+	}
+	currentPage = 1;
+}
+
+$effect(() => {
+	if (uid) sync();
+});
+
+function formatSyncedAt(ts: number): string {
+	if (!ts) return "";
+	const d = new Date(ts);
+	const pad = (n: number) => String(n).padStart(2, "0");
+	return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 function formatDuration(seconds: number): string {
 	if (!seconds || Number.isNaN(seconds)) return "";
@@ -101,6 +184,43 @@ $effect(() => {
 
 <!-- 搜索、收藏夹与排序 -->
 <div class="flex flex-col gap-4 mb-6">
+  <!-- 同步状态条 -->
+  {#if uid}
+    <div class="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+      {#if syncState === "syncing"}
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-(--primary)/10 text-(--primary) font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-(--primary) animate-pulse"></span>
+          正在同步 B 站收藏
+          {#if syncProgress.total > 0}
+            · {syncProgress.done} / {syncProgress.total} 个收藏夹
+          {/if}
+        </span>
+      {:else if syncState === "live"}
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          已同步 B 站实时数据
+        </span>
+      {:else if syncState === "cache"}
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 font-medium">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+          实时接口暂不可用，显示构建期快照
+        </span>
+      {/if}
+      {#if lastSyncedAt}
+        <span>更新于 {formatSyncedAt(lastSyncedAt)}</span>
+      {/if}
+      <button
+        type="button"
+        onclick={() => sync(true)}
+        disabled={syncState === "syncing"}
+        class="ml-auto inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-(--line-divider) hover:border-(--primary) hover:text-(--primary) transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+      >
+        <svg class="w-3.5 h-3.5 {syncState === 'syncing' ? 'animate-spin' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        刷新
+      </button>
+    </div>
+  {/if}
+
   <div class="flex flex-col sm:flex-row gap-3">
     <div class="relative flex-1">
       <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>

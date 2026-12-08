@@ -176,7 +176,15 @@ const mobileStickerKeys = [
       <span class="home-wallpaper-card__identity-mark" aria-hidden="true"></span>
       <span class="home-wallpaper-card__motion-text">{profileConfig.name}</span>
     </p>
-    <h1><span class="home-wallpaper-card__motion-text">{siteConfig.title}</span></h1>
+    {/* 主标题：逐字拆开做错峰入场，形成一次编排好的开场序列。
+        aria-label 保留完整标题，屏幕阅读器不会读成一堆单字。 */}
+    <h1 aria-label={siteConfig.title}>
+      <span class="home-wallpaper-card__motion-text hero-title" aria-hidden="true">
+        {Array.from(siteConfig.title).map((ch, i) => (
+          <span class="hero-title__char" style={`--char-i:${i}`}>{ch}</span>
+        ))}
+      </span>
+    </h1>
     <p class="home-wallpaper-card__subtitle">
       <span class="home-wallpaper-card__motion-text">{siteConfig.subtitle}</span>
     </p>

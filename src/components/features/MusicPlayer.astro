@@ -182,11 +182,34 @@ const widgetId =
 </div>
 </template>
 
-<script define:vars={{ viewConfigStr, widgetId }} is:inline>
+<script type="application/json" id={`music-view-config-${widgetId}`} set:html={viewConfigStr} />
+
+{/* widgetId 是运行时随机生成的，is:inline 脚本里不能用 Astro 表达式，
+    所以把 id 写进 data 属性，由脚本自己读。 */}
+<div id={`music-view-config-holder-${widgetId}`} data-widget-id={widgetId} hidden></div>
+
+<script is:inline data-swup-ignore-script>
 (function () {
-    var cfg = JSON.parse(viewConfigStr);
-    var widget = document.getElementById(widgetId);
+    // 配置改用 <script type="application/json"> 传递，脚本本体不再用 define:vars。
+    // 原因：带 define:vars 的脚本会被 Astro 丢掉 data-swup-ignore-script，
+    // Swup 每次切页都会把这段 27KB 的脚本克隆一份重新执行 —— 实测首页产物里
+    // 同一段脚本出现了 3 次，白白多出 81KB，且每次切页都要重新解析。
+    var holders = document.querySelectorAll('[data-widget-id]');
+    var holder = holders[holders.length - 1];
+    var WIDGET_ID = holder ? holder.getAttribute('data-widget-id') : '';
+    if (!WIDGET_ID) return;
+
+    var cfgNode = document.getElementById('music-view-config-' + WIDGET_ID);
+    var cfg = {};
+    try { cfg = JSON.parse(cfgNode ? cfgNode.textContent : '{}'); } catch (e) {}
+    var widget = document.getElementById(WIDGET_ID);
     if (!widget) return;
+
+    // 幂等守卫：音乐面板常驻在导航栏里（不在 swup 容器内），
+    // 若脚本被重跑会给同一批按钮叠加 click 监听、给 window 叠加 fm:* 监听，
+    // 表现为「点一下播放又立刻暂停」。每个 widget 只绑定一次。
+    if (widget.dataset.musicBound === '1') return;
+    widget.dataset.musicBound = '1';
 
     var mgr = window.__fireflyMusic;
     if (!mgr) return;
@@ -225,7 +248,7 @@ const widgetId =
         btnDrawer: widget.querySelector('.btn-drawer-toggle'),
         playlistDrawer: widget.querySelector('.playlist-drawer'),
         playlistContainer: widget.querySelector('.playlist-container'),
-        itemTemplate: document.getElementById('playlist-item-template-' + widgetId)
+        itemTemplate: document.getElementById('playlist-item-template-' + WIDGET_ID)
     };
 
     // Verify critical elements

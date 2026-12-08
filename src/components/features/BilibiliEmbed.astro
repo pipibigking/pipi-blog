@@ -1,0 +1,413 @@
+---
+/**
+ * B 站视频嵌入卡片
+ * --------------------------------------------------------------------------
+ * 直接把 player.bilibili.com 的 iframe 裸写在 MDX 里会有几个坑：
+ *   1. 缺少 cid 时播放器拿不到分 P 信息，表现为「黑屏 + 00:00/00:00」
+ *   2. 默认 autoplay=1，页面一打开就尝试播放，被浏览器拦截后停在黑屏
+ *   3. 没有 referrerpolicy，部分网络环境下 B 站返回 403
+ *   4. 没有封面兜底，iframe 加载失败时用户只看到一块黑
+ *
+ * 这个组件统一处理以上问题，并提供「点击封面后再加载 iframe」的懒加载，
+ * 既避免首屏加载第三方脚本拖慢页面，也保证失败时有明确的兜底入口。
+ */
+import { Icon } from "astro-icon/components";
+
+export interface Props {
+	/** BV 号，例如 BV1gRVb6KESJ */
+	bvid: string;
+	/** 分 P 的 cid；不填时退化为只带 bvid 的播放器（部分视频仍可播放） */
+	cid?: string | number;
+	/** 分 P 页码，从 1 开始 */
+	page?: number;
+	/** 视频标题，用于封面与无障碍标签 */
+	title?: string;
+	/** 封面图；不填则使用 B 站默认的 16:9 兜底色块 */
+	poster?: string;
+	/** UP 主名称，显示在卡片底部 */
+	author?: string;
+	/** 原始视频页链接，默认按 bvid 拼装 */
+	url?: string;
+	/** 是否显示弹幕 */
+	danmaku?: boolean;
+	/** 是否默认静音自动播放（一般不建议开启） */
+	autoplay?: boolean;
+}
+
+const {
+	bvid,
+	cid,
+	page = 1,
+	title = "B 站视频",
+	poster,
+	author,
+	url,
+	danmaku = false,
+	autoplay = false,
+} = Astro.props;
+
+const params = new URLSearchParams({
+	bvid,
+	page: String(page),
+	high_quality: "1",
+	danmaku: danmaku ? "1" : "0",
+	autoplay: autoplay ? "1" : "0",
+	// 关闭 B 站播放器自带的分享 / 选集浮层，界面更干净
+	share: "0",
+	// 播放器内部不显示推荐流，避免遮挡
+	recommend: "0",
+});
+if (cid) params.set("cid", String(cid));
+
+const playerSrc = `https://player.bilibili.com/player.html?${params.toString()}`;
+const watchUrl = url || `https://www.bilibili.com/video/${bvid}/`;
+const posterSrc = poster || "";
+---
+
+<div class="bili-card" data-bili-card data-bili-src={playerSrc}>
+	<div class="bili-card__stage">
+		<!-- 播放器容器：点击封面后才注入 iframe -->
+		<div class="bili-card__frame" data-bili-frame hidden></div>
+
+		<!-- 封面层：始终存在，播放后隐藏 -->
+		<button
+			type="button"
+			class="bili-card__cover"
+			data-bili-play
+			aria-label={`播放：${title}`}
+		>
+			{posterSrc ? (
+				<img
+					class="bili-card__poster"
+					src={posterSrc}
+					alt={title}
+					loading="lazy"
+					decoding="async"
+					referrerpolicy="no-referrer"
+				/>
+			) : (
+				<span class="bili-card__poster-fallback" aria-hidden="true">
+					<Icon is:inline name="material-symbols:movie-outline" />
+				</span>
+			)}
+			<span class="bili-card__scrim" aria-hidden="true"></span>
+			<span class="bili-card__play" aria-hidden="true">
+				<Icon is:inline name="material-symbols:play-arrow-rounded" />
+			</span>
+			<span class="bili-card__badge">
+				<Icon is:inline name="material-symbols:smart-display-rounded" />
+				<span>B 站</span>
+			</span>
+		</button>
+
+		<!-- 加载失败时的兜底提示 -->
+		<div class="bili-card__error" data-bili-error hidden>
+			<Icon is:inline name="material-symbols:error-outline" />
+			<p>视频加载失败，可能是网络或地区限制。</p>
+			<a href={watchUrl} target="_blank" rel="noopener noreferrer">
+				在 B 站打开
+				<Icon is:inline name="material-symbols:open-in-new-rounded" />
+			</a>
+		</div>
+	</div>
+
+	<div class="bili-card__meta">
+		<div class="bili-card__title">{title}</div>
+		<div class="bili-card__sub">
+			{author && <span class="bili-card__author">UP：{author}</span>}
+			<a
+				class="bili-card__link"
+				href={watchUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				在 B 站打开
+				<Icon is:inline name="material-symbols:open-in-new-rounded" />
+			</a>
+		</div>
+	</div>
+</div>
+
+<style>
+	.bili-card {
+		margin: 1.75rem 0;
+		border-radius: 1.25rem;
+		overflow: hidden;
+		border: 1px solid color-mix(in oklab, var(--line-divider) 90%, transparent);
+		background: var(--card-bg);
+		box-shadow:
+			0 18px 40px -24px rgb(15 23 42 / 0.3),
+			0 4px 12px -6px rgb(15 23 42 / 0.12);
+	}
+
+	.bili-card__stage {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		background: #05060c;
+		overflow: hidden;
+	}
+
+	.bili-card__frame,
+	.bili-card__frame :global(iframe) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
+	}
+
+	.bili-card__frame :global(iframe) {
+		display: block;
+	}
+
+	.bili-card__cover {
+		position: absolute;
+		inset: 0;
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
+	}
+
+	.bili-card__poster,
+	.bili-card__poster-fallback {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		display: block;
+	}
+
+	.bili-card__poster-fallback {
+		display: grid;
+		place-items: center;
+		font-size: 3rem;
+		color: rgb(255 255 255 / 0.35);
+		background: linear-gradient(135deg, #1b1f33, #0b0d18);
+	}
+
+	.bili-card__scrim {
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(
+			to top,
+			rgb(3 6 14 / 0.55) 0%,
+			rgb(3 6 14 / 0.15) 45%,
+			rgb(3 6 14 / 0.05) 100%
+		);
+		transition: opacity 240ms ease;
+	}
+
+	.bili-card__play {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 999px;
+		color: white;
+		background: color-mix(in oklab, var(--primary) 88%, transparent);
+		box-shadow: 0 14px 34px -10px color-mix(in oklab, var(--primary) 70%, transparent);
+		transform: translate(-50%, -50%) scale(1);
+		transition:
+			transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
+			background-color 220ms ease;
+	}
+
+	.bili-card__play :global(svg) {
+		width: 2.2rem;
+		height: 2.2rem;
+		margin-left: 0.15rem;
+	}
+
+	.bili-card__cover:hover .bili-card__play {
+		transform: translate(-50%, -50%) scale(1.1);
+	}
+
+	.bili-card__cover:hover .bili-card__scrim {
+		opacity: 0.75;
+	}
+
+	.bili-card__cover:active .bili-card__play {
+		transform: translate(-50%, -50%) scale(0.95);
+	}
+
+	.bili-card__badge {
+		position: absolute;
+		left: 0.9rem;
+		top: 0.9rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.3rem 0.65rem;
+		border-radius: 999px;
+		font-size: 0.72rem;
+		font-weight: 700;
+		color: white;
+		background: rgb(251 114 153 / 0.92);
+		backdrop-filter: blur(8px);
+		-webkit-backdrop-filter: blur(8px);
+	}
+
+	.bili-card__badge :global(svg) {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+
+	.bili-card__error {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+		padding: 1.5rem;
+		text-align: center;
+		color: rgb(255 255 255 / 0.82);
+		background: #0b0d18;
+		font-size: 0.875rem;
+	}
+
+	.bili-card__error[hidden] {
+		display: none;
+	}
+
+	.bili-card__error :global(svg) {
+		width: 2rem;
+		height: 2rem;
+	}
+
+	.bili-card__error p {
+		margin: 0;
+	}
+
+	.bili-card__error a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0.45rem 0.95rem;
+		border-radius: 999px;
+		color: white;
+		background: var(--primary);
+		text-decoration: none;
+		font-size: 0.8rem;
+		font-weight: 600;
+	}
+
+	.bili-card__error a :global(svg) {
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+
+	.bili-card__meta {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		padding: 0.85rem 1.1rem 0.95rem;
+	}
+
+	.bili-card__title {
+		font-size: 0.92rem;
+		font-weight: 600;
+		line-height: 1.45;
+		color: var(--text-color);
+	}
+
+	.bili-card__sub {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		font-size: 0.78rem;
+		color: var(--content-meta);
+	}
+
+	.bili-card__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		margin-left: auto;
+		color: var(--primary);
+		text-decoration: none;
+		font-weight: 600;
+	}
+
+	.bili-card__link :global(svg) {
+		width: 0.9rem;
+		height: 0.9rem;
+	}
+</style>
+
+<script>
+	// 封面点击后才注入 iframe：首屏不加载第三方播放器脚本，
+	// 也让「加载失败」有明确的兜底入口。
+	function setupBiliCard(card: HTMLElement) {
+		if (card.dataset.biliReady === "1") return;
+		card.dataset.biliReady = "1";
+
+		const cover = card.querySelector<HTMLElement>("[data-bili-play]");
+		const frame = card.querySelector<HTMLElement>("[data-bili-frame]");
+		const error = card.querySelector<HTMLElement>("[data-bili-error]");
+		if (!cover || !frame) return;
+
+		const src = card.getAttribute("data-bili-src") || "";
+		if (!src) return;
+		let loaded = false;
+
+		const showError = () => {
+			frame.hidden = true;
+			if (error) error.hidden = false;
+		};
+
+		cover.addEventListener("click", () => {
+			if (loaded) return;
+			loaded = true;
+
+			const iframe = document.createElement("iframe");
+			iframe.src = src;
+			iframe.title = cover.getAttribute("aria-label") || "B 站视频";
+			iframe.scrolling = "no";
+			iframe.allowFullscreen = true;
+			iframe.setAttribute(
+				"allow",
+				"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen",
+			);
+			iframe.setAttribute("referrerpolicy", "no-referrer");
+			iframe.setAttribute("frameborder", "0");
+
+			// 8 秒内没有触发 load 就判定失败，给用户兜底入口
+			const failTimer = window.setTimeout(showError, 8000);
+			iframe.addEventListener("load", () => window.clearTimeout(failTimer), { once: true });
+			iframe.addEventListener("error", () => {
+				window.clearTimeout(failTimer);
+				showError();
+			});
+
+			frame.appendChild(iframe);
+			frame.hidden = false;
+			cover.style.opacity = "0";
+			cover.style.pointerEvents = "none";
+			window.setTimeout(() => {
+				cover.hidden = true;
+			}, 260);
+		});
+	}
+
+	function initBiliCards() {
+		document
+			.querySelectorAll<HTMLElement>("[data-bili-card]:not([data-bili-ready])")
+			.forEach(setupBiliCard);
+	}
+
+	initBiliCards();
+	document.addEventListener("astro:page-load", initBiliCards);
+	document.addEventListener("swup:contentReplaced", initBiliCards);
+</script>

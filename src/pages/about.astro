@@ -18,26 +18,40 @@ const { Content } = await render(aboutPost);
 
 const personalProjects = [
 	{
-		title: "屁屁大王的个人博客",
+		title: "UE5 GAS 多人技能与战斗系统",
 		description:
-			"基于 Astro 与 Svelte 搭建的个人站点，收录文章、记录和喜欢的素材。",
-		tags: ["Astro", "Svelte", "持续更新"],
+			"以 GAS 为底座从零搭建的八层战斗框架，同一套框架驱动玩家与敌人，覆盖十余个技能，新增技能只配资产不改代码，Listen Server 完成双端联调。",
+		tags: ["UE5.6", "C++", "GAS", "GameplayTag", "网络复制"],
 		tone: "blue",
-		icon: "material-symbols:auto-awesome-rounded",
+		icon: "material-symbols:sports-kabaddi-rounded",
+		href: "/resume/",
 	},
 	{
-		title: "首页立绘与壁纸素材库",
-		description: "整理可拖动立绘、开屏横幅与轮播壁纸，让页面视觉可以自由替换。",
-		tags: ["素材整理", "WebP"],
-		tone: "mint",
-		icon: "material-symbols:history-rounded",
-	},
-	{
-		title: "更多内容",
-		description: "还在路上，之后会慢慢把做过的东西收进这里。",
-		tags: ["个人项目", "待补充"],
+		title: "UE5 数据驱动背包与交互系统",
+		description:
+			"CDO → 实例 → 片段 / 动作三层对象模型支撑 19 个功能模块；用 Unreal Insights 把单帧从 500ms 压到 18ms（约 28×）。",
+		tags: ["C++", "UObject / CDO", "UMG Tile View", "性能优化"],
 		tone: "gold",
-		icon: "material-symbols:edit-note-rounded",
+		icon: "material-symbols:inventory-2-rounded",
+		href: "/resume/",
+	},
+	{
+		title: "FPS 第一人称射击（蓝图 → C++ 混合架构）",
+		description:
+			"模块化武器基类 + 子蓝图继承，Enhanced Input 统一操作，5 种物理材质驱动弹孔、特效与音效，行为树实现 Patrol / Chase。",
+		tags: ["UE5", "3C", "Enhanced Input", "行为树", "Niagara"],
+		tone: "mint",
+		icon: "material-symbols:sports-esports-rounded",
+		href: "/resume/",
+	},
+	{
+		title: "洛克王国世界 · 异色精灵图鉴平台",
+		description:
+			"以 AI Agent 为主力独立完成的全栈项目：多维筛选、高清立绘弹窗与 JWT 鉴权后台，已部署上线。",
+		tags: ["Vue 3", "FastAPI", "SQLite", "AI Agent"],
+		tone: "violet",
+		icon: "material-symbols:dataset-rounded",
+		href: "/resume/",
 	},
 ];
 
@@ -59,15 +73,39 @@ const recentActivity = [
 	},
 ];
 
+// 面向 HR / 面试官的速览信息：一屏内看清求职意向、届别与核心能力
+const quickFacts = [
+	{ label: "求职意向", value: "游戏客户端开发（UE5 / C++）· 目标魔方工作室群" },
+	{ label: "当前身份", value: "2027 届应届生 · 深圳 UE 数字孪生客户端实习中" },
+	{ label: "核心能力", value: "UE5 Gameplay 框架 · GAS · 3C · UMG · 网络复制与预测" },
+	{ label: "代表成果", value: "GAS 八层战斗框架；背包单帧 500ms → 18ms（28×）" },
+];
+
 const interests = [
-	"前端开发",
-	"个人博客",
+	"UE5 / C++",
+	"GAS 战斗框架",
+	"性能优化",
+	"游戏客户端",
 	"洛克王国",
-	"素材整理",
-	"写作",
+	"AI 工程",
 	"开源",
 ];
-const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
+const stack = [
+	"UE5",
+	"C++",
+	"GAS",
+	"GameplayTag",
+	"Enhanced Input",
+	"UMG",
+	"网络复制与预测",
+	"Unity / C#",
+	"Unreal Insights",
+	"Blender",
+	"Python",
+	"TypeScript",
+	"Vue 3",
+	"FastAPI",
+];
 ---
 
 <MainGridLayout title={i18n(I18nKey.about)} description={i18n(I18nKey.about)}>
@@ -98,28 +136,51 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 						<span class="profile-kicker__divider">/</span>
 						<span>PIPIBIGKING</span>
 					</div>
-					<h1 id="about-title">屁屁大王</h1>
-					<p class="profile-handle">pipibigking · 博客作者</p>
-					<p class="profile-lead">在微小的感受中去触摸宏大，在宏大的世界里去构建微小。</p>
+					<h1 id="about-title">张俊</h1>
+					<p class="profile-handle">屁屁大王 · 游戏客户端开发（UE5 / C++）</p>
+					<p class="profile-lead">保持热爱，持续创造。期待与魔方工作室群一起，做出让人快乐的游戏。</p>
 					<div class="profile-status" aria-label="当前状态">
 						<span class="profile-status__dot"></span>
-						<span>正在搭建自己的博客，也在慢慢记录</span>
+						<span>2027 届应届生 · 深圳 UE 数字孪生客户端实习中 · 正在找游戏客户端机会</span>
 					</div>
 				</div>
 			</div>
 
 			<div class="profile-actions" aria-label="个人主页操作">
-				<a class="profile-action profile-action--primary" href="https://github.com/pipibigking" target="_blank" rel="noopener noreferrer">
-					<Icon is:inline name="fa7-brands:github" aria-hidden="true" />
-					<span>查看 GitHub</span>
+				<a class="profile-action profile-action--primary" href="/resume/">
+					<Icon is:inline name="material-symbols:description-rounded" aria-hidden="true" />
+					<span>查看简历与项目</span>
 					<Icon is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" />
 				</a>
-				<a class="profile-action" href="/guestbook/">
-					<Icon is:inline name="material-symbols:chat-bubble-outline-rounded" aria-hidden="true" />
-					<span>去留言</span>
+				<a class="profile-action" href="https://github.com/pipibigking" target="_blank" rel="noopener noreferrer">
+					<Icon is:inline name="fa7-brands:github" aria-hidden="true" />
+					<span>GitHub</span>
+				</a>
+				<a class="profile-action" href="mailto:2807380340@qq.com">
+					<Icon is:inline name="fa7-solid:envelope" aria-hidden="true" />
+					<span>发邮件</span>
 				</a>
 			</div>
 		</header>
+
+		<!-- 面向 HR / 面试官的速览：一屏内看清求职意向与能力面 -->
+		<section class="profile-quickfacts card-base onload-animation" aria-labelledby="quickfacts-title">
+			<header class="profile-panel__header">
+				<div class="profile-panel__title">
+					<Icon is:inline name="material-symbols:badge-outline-rounded" aria-hidden="true" />
+					<h2 id="quickfacts-title">快速了解我</h2>
+				</div>
+				<span class="profile-panel__meta">给 HR / 面试官</span>
+			</header>
+			<dl class="quickfacts-grid">
+				{quickFacts.map((fact) => (
+					<div class="quickfact">
+						<dt>{fact.label}</dt>
+						<dd>{fact.value}</dd>
+					</div>
+				))}
+			</dl>
+		</section>
 
 		<nav class="profile-tabs" aria-label="关于我页面导航">
 			<a class="profile-tab profile-tab--active" href="/about/" aria-current="page">
@@ -160,7 +221,7 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 					</header>
 					<div class="project-grid">
 						{personalProjects.map((project) => (
-							<article class:list={["project-card", `project-card--${project.tone}`]}>
+							<a class:list={["project-card", `project-card--${project.tone}`]} href={project.href}>
 								<span class="project-card__icon" aria-hidden="true"><Icon is:inline name={project.icon} /></span>
 								<span class="project-card__body">
 									<strong>{project.title}</strong>
@@ -169,7 +230,7 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 										{project.tags.map((tag) => <em>{tag}</em>)}
 									</span>
 								</span>
-							</article>
+							</a>
 						))}
 					</div>
 				</section>
@@ -201,7 +262,7 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 						<Icon is:inline name="material-symbols:explore-rounded" aria-hidden="true" />
 						<h2 id="interests-title">正在关注</h2>
 					</header>
-					<p>喜欢把看到的好东西收进博客，也喜欢慢慢打磨页面的每个细节。</p>
+					<p>本科测绘工程，自修软件工程核心课转的游戏客户端方向；习惯先用 Unreal Insights 把问题量化到具体调用栈再动手。</p>
 					<div class="chip-list">
 						{interests.map((item) => <span>{item}</span>)}
 					</div>
@@ -218,15 +279,29 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 					<p class="profile-side-note">工具会变化，解决问题的方式会留下。</p>
 				</section>
 
+				<section class="profile-panel profile-side-panel card-base" aria-labelledby="awards-title">
+					<header class="profile-side-heading">
+						<Icon is:inline name="material-symbols:workspace-premium-rounded" aria-hidden="true" />
+						<h2 id="awards-title">奖项荣誉</h2>
+					</header>
+					<ul class="awards-list">
+						<li><strong>全国一等奖</strong><span>2025 全国大学生测绘学科创新创业智能大赛 · 程序设计</span></li>
+						<li><strong>全国二等奖</strong><span>第十五届蓝桥杯 · Python B 组</span></li>
+						<li><strong>全国三等奖</strong><span>第 18 届中国大学生计算机设计大赛</span></li>
+						<li><strong>省级二等奖</strong><span>第十九届「挑战杯」</span></li>
+					</ul>
+				</section>
+
 				<section class="profile-panel profile-side-panel card-base" aria-labelledby="connect-title">
 					<header class="profile-side-heading">
 						<Icon is:inline name="material-symbols:alternate-email-rounded" aria-hidden="true" />
 						<h2 id="connect-title">保持联系</h2>
 					</header>
 					<div class="profile-connect-list">
-						<a href="https://github.com/pipibigking" target="_blank" rel="noopener noreferrer"><Icon is:inline name="fa7-brands:github" aria-hidden="true" /><span>pipibigking</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
-						<a href="https://space.bilibili.com/401427222" target="_blank" rel="noopener noreferrer"><Icon is:inline name="simple-icons:bilibili" aria-hidden="true" /><span>401427222</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
+						<a href="tel:13697992934"><Icon is:inline name="material-symbols:call" aria-hidden="true" /><span>136-9799-2934</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
 						<a href="mailto:2807380340@qq.com"><Icon is:inline name="fa7-solid:envelope" aria-hidden="true" /><span>2807380340@qq.com</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
+						<a href="https://github.com/pipibigking" target="_blank" rel="noopener noreferrer"><Icon is:inline name="fa7-brands:github" aria-hidden="true" /><span>github.com/pipibigking</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
+						<a href="https://gitee.com/zj2807380340" target="_blank" rel="noopener noreferrer"><Icon is:inline name="simple-icons:gitee" aria-hidden="true" /><span>gitee.com/zj2807380340</span><Icon class="profile-connect-arrow" is:inline name="material-symbols:arrow-outward-rounded" aria-hidden="true" /></a>
 					</div>
 				</section>
 
@@ -235,10 +310,11 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 
 		<footer class="profile-footer card-base">
 			<div>
-				<span class="profile-footer__eyebrow">OPEN SOURCE, OPEN CHANNEL</span>
-				<strong>如果你也在把想法变成东西，欢迎来坐坐。</strong>
+				<span class="profile-footer__eyebrow">GAME CLIENT · UE5 / C++</span>
+				<strong>如果你在招游戏客户端，或者想聊聊某个实现细节，欢迎来找我。</strong>
 			</div>
 			<div class="profile-footer__links">
+				<a href="/resume/">完整简历 <Icon is:inline name="material-symbols:arrow-right-alt-rounded" aria-hidden="true" /></a>
 				<a href="/blog-changelog/">看看博客日志 <Icon is:inline name="material-symbols:arrow-right-alt-rounded" aria-hidden="true" /></a>
 			</div>
 		</footer>
@@ -610,6 +686,43 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 	.profile-action--primary:focus-visible {
 		background: color-mix(in srgb, var(--primary) 86%, #0b5a8b);
 		color: #fff;
+	}
+
+	/* 面向 HR / 面试官的速览卡片 */
+	.profile-quickfacts {
+		padding: 1rem 1.15rem 1.15rem;
+	}
+
+	.quickfacts-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.65rem;
+		margin: 0.75rem 0 0;
+	}
+
+	.quickfact {
+		display: grid;
+		gap: 0.22rem;
+		min-width: 0;
+		padding: 0.7rem 0.85rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.75rem;
+		background: color-mix(in srgb, var(--card-bg) 95%, var(--primary) 5%);
+	}
+
+	.quickfact dt {
+		color: var(--content-meta);
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	.quickfact dd {
+		margin: 0;
+		color: var(--text-color);
+		font-size: 0.84rem;
+		font-weight: 600;
+		line-height: 1.5;
 	}
 
 	.profile-tabs {
@@ -1002,6 +1115,37 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 		font-size: 0.7rem !important;
 	}
 
+	/* 奖项列表：等级做主视觉，赛事名作为补充说明 */
+	.awards-list {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.awards-list li {
+		display: grid;
+		gap: 0.12rem;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--line-divider);
+		border-radius: 0.65rem;
+		background: color-mix(in srgb, var(--card-bg) 95%, var(--primary) 5%);
+	}
+
+	.awards-list strong {
+		color: var(--primary);
+		font-size: 0.8rem;
+		font-weight: 700;
+	}
+
+	.awards-list span {
+		font-size: 0.72rem;
+		line-height: 1.5;
+		opacity: 0.75;
+	}
+
 	.profile-server-heading {
 		justify-content: flex-start;
 	}
@@ -1343,6 +1487,10 @@ const stack = ["Astro", "Svelte", "TypeScript", "Tailwind CSS", "Sharp"];
 
 		.project-grid,
 		.profile-sidebar {
+			grid-template-columns: 1fr;
+		}
+
+		.quickfacts-grid {
 			grid-template-columns: 1fr;
 		}
 

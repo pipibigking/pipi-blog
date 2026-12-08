@@ -11,6 +11,7 @@ pinned: false
 ---
 
 import VideoCard from "@/components/features/VideoCard.astro";
+import BilibiliEmbed from "@/components/features/BilibiliEmbed.astro";
 
 在文章里嵌入视频很简单。把视频文件放进 `public/assets/videos/`，封面图放进 `public/assets/images/`，然后用 `VideoCard` 组件引入即可。封面会在播放前显示，点击中间的播放按钮才开始播放。
 
@@ -44,17 +45,14 @@ import VideoCard from "@/components/features/VideoCard.astro";
 
 ## B 站视频（在线播放）
 
-<div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 0.75rem; overflow: hidden; background: #000;">
-  <iframe
-    src="https://player.bilibili.com/player.html?bvid=BV1gRVb6KESJ&page=1&high_quality=1&danmaku=0"
-    style="position: absolute; inset: 0; width: 100%; height: 100%; border: 0;"
-    scrolling="no"
-    allowfullscreen="true"
-    title="我在洛克手搓夏日神曲shake it，专属洛克的夏日摇摆！"
-  ></iframe>
-</div>
+<BilibiliEmbed
+  bvid="BV1gRVb6KESJ"
+  cid="38688262481"
+  title="我在洛克手搓夏日神曲shake it，专属洛克的夏日摇摆！"
+  author="Wink眨宝momo"
+/>
 
-视频来源：[哔哩哔哩 @Wink眨宝momo](https://www.bilibili.com/video/BV1gRVb6KESJ/)，时长 1:22，点击即可在文章内播放。
+视频来源：[哔哩哔哩 @Wink眨宝momo](https://www.bilibili.com/video/BV1gRVb6KESJ/)，时长 1:22。点击封面后才会加载 B 站播放器，加载失败时卡片会给出「在 B 站打开」的兜底入口。
 
 ## 用法
 
@@ -62,6 +60,7 @@ import VideoCard from "@/components/features/VideoCard.astro";
 
 ```jsx
 import VideoCard from "@/components/features/VideoCard.astro";
+import BilibiliEmbed from "@/components/features/BilibiliEmbed.astro";
 ```
 
 然后传入视频地址 `src`、封面 `poster`（可选）和标题 `title`（可选）：
@@ -74,9 +73,20 @@ import VideoCard from "@/components/features/VideoCard.astro";
 />
 ```
 
+B 站视频用 `BilibiliEmbed`，传入 `bvid` 与 `cid`（cid 可从 B 站 API 拿到，缺失时部分视频会黑屏）：
+
+```jsx
+<BilibiliEmbed
+  bvid="BV1gRVb6KESJ"
+  cid="38688262481"
+  title="视频标题"
+  author="UP 主"
+/>
+```
+
 ## 平台视频（iframe）
 
-YouTube 或 Bilibili 的视频，直接复制平台的嵌入代码粘贴进来也可以：
+YouTube 等平台的视频，直接复制平台的嵌入代码粘贴进来也可以：
 
 ```html
 <iframe width="100%" height="468" src="https://www.youtube.com/embed/5gIf0_xpFPI" title="YouTube video player" allowfullscreen></iframe>

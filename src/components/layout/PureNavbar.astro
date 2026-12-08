@@ -210,16 +210,7 @@ const avatarUrl =
 			>
 				<Icon is:inline name="material-symbols:search-rounded" />
 			</a>
-			{siteConfig.pages.sponsor !== false && (
-				<a
-					class="pure-icon-btn pure-sponsor-btn"
-					href={url("/sponsor/")}
-					aria-label="打赏"
-					title="打赏"
-				>
-					<Icon is:inline name="material-symbols:favorite" />
-				</a>
-			)}
+			<!-- 简洁（Pure）主题面向阅读与 HR 浏览，不展示打赏入口 -->
 			<LightDarkSwitch client:load />
 			<SiteThemeSwitch client:load />
 			<button
@@ -440,16 +431,8 @@ const avatarUrl =
 			attributeFilter: ["data-site-theme"],
 		});
 
-		// 滚动后才浮出实底面板：与上游 pure-header 的 is-scrolled 一致
-		let lastScrolled = null;
-		const syncScrolled = () => {
-			const scrolled = window.scrollY > 12;
-			if (scrolled === lastScrolled) return;
-			lastScrolled = scrolled;
-			root.classList.toggle("is-scrolled", scrolled);
-		};
-		syncScrolled();
-		window.addEventListener("scroll", syncScrolled, { passive: true });
+		// 导航条样式已固定为实底毛玻璃胶囊，不再随滚动切换形态。
+		// 保留 is-scrolled 类名（外部可能有选择器依赖），但它不再产生任何视觉变化。
 
 		// 阅读进度：视口顶部的一条主题色细线
 		const progressBar = root.querySelector("#pure-progress");

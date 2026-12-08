@@ -29,17 +29,19 @@ const localPlaylist =
 		? config.local.playlist.map((song) => {
 				const isFullUrl = (value: string) => /^https?:\/\//.test(value);
 				const lrcText = readAsset(song.lrc);
-				const coverBase64 = readAsset(song.cover, "base64");
 				return {
 					name: song.name,
 					artist: song.artist,
 					url: isFullUrl(song.url) ? song.url : url(song.url),
+					// 封面一律用 URL 引用，不内联 base64。
+					// 之前这里把每张封面转成 base64 塞进 JSON，导致 firefly-music-config
+					// 这个 <script type="application/json"> 在每个页面都占 442KB ——
+					// 而它只是被 MusicManager 读取的数据，浏览器仍要完整下载并解析。
+					// 改成 URL 后由浏览器按需加载、且可跨页缓存。
 					pic: song.cover
 						? isFullUrl(song.cover)
 							? song.cover
-							: coverBase64
-								? `data:image/${song.cover.split(".").pop() === "jpg" ? "jpeg" : song.cover.split(".").pop()};base64,${coverBase64}`
-								: url(song.cover)
+							: url(song.cover)
 						: undefined,
 					lrc: song.lrc
 						? isFullUrl(song.lrc)
@@ -78,14 +80,33 @@ const managerConfigStr = JSON.stringify({
 		noCover: i18n(I18nKey.musicNoCover),
 	},
 });
+
+// 配置通过 application/json 传递，而不是 define:vars。
+// Astro 在脚本带 define:vars 时会丢弃其它自定义属性，data-swup-ignore-script
+// 会一并丢失，导致 @swup/astro 的 SwupScriptsPlugin 每次切页都重跑本脚本，
+// 表现为「简洁主题下切换界面，音乐被重新播放」。改成 JSON 节点后属性可保留。
+const managerConfigJson = managerConfigStr.replace(/</g, "\\u003c");
 ---
 
-<script is:inline data-swup-ignore-script define:vars={{ managerConfigStr }}>
+<script
+	is:inline
+	type="application/json"
+	id="firefly-music-config"
+	data-swup-ignore-script
+	set:html={managerConfigJson}
+/>
+<script is:inline data-swup-ignore-script>
 (function () {
     // Singleton guard – only create once
     if (window.__fireflyMusic) return;
 
-    var config = JSON.parse(managerConfigStr);
+    var config = (function () {
+        var node = document.getElementById('firefly-music-config');
+        if (node && node.textContent) {
+            try { return JSON.parse(node.textContent); } catch (e) { /* fallthrough */ }
+        }
+        return { mode: 'local', localPlaylist: [], volume: 0.7, autoplay: false, playMode: 'list', showLyrics: true, i18n: {} };
+    })();
 
     // ── Helpers ──────────────────────────────────────────────
     function formatTime(seconds) {
@@ -128,14 +149,18 @@ const managerConfigStr = JSON.stringify({
 
     // ── State ────────────────────────────────────────────────
     var loadVersion = 0; // incremented on each loadTrack to discard stale play() results
+    var volumeChannel = window.__pipiVolume || null;
     var state = {
         playlist: [],
         currentIndex: 0,
         isPlaying: false,
         playMode: 0, // 0: list, 1: one, 2: random
-        volume: localStorage.getItem('music-player-volume') !== null
-            ? parseFloat(localStorage.getItem('music-player-volume'))
-            : (config.volume || 0.7),
+        // 音量统一走全站通道；通道不可用时才退回旧的独立键
+        volume: volumeChannel
+            ? volumeChannel.get()
+            : (localStorage.getItem('music-player-volume') !== null
+                ? parseFloat(localStorage.getItem('music-player-volume'))
+                : (config.volume || 0.7)),
         isMuted: false,
         lyrics: [],
         currentLrcIndex: -1,
@@ -144,6 +169,7 @@ const managerConfigStr = JSON.stringify({
         isLoading: false,
         error: null
     };
+    state.isMuted = state.volume === 0;
 
     // Map config playMode string to number
     if (config.playMode === 'random') state.playMode = 2;
@@ -399,20 +425,45 @@ const managerConfigStr = JSON.stringify({
         setPlayMode((state.playMode + 1) % 3);
     }
 
+    function applyVolumeToAudio(volume, muted) {
+        state.volume = volume;
+        state.isMuted = !!muted;
+        audio.volume = volume;
+        audio.muted = state.isMuted;
+    }
+
     function setVolume(val) {
         val = Math.max(0, Math.min(1, val));
-        state.volume = val;
-        state.isMuted = false;
-        audio.volume = val;
-        audio.muted = false;
-        localStorage.setItem('music-player-volume', val.toString());
-        emit('fm:volume', { volume: val, isMuted: false });
+        // 统一音量通道：写入后由它广播，其它播放器同步跟随
+        if (volumeChannel) {
+            volumeChannel.set(val);
+            return;
+        }
+        applyVolumeToAudio(val, val === 0);
+        try { localStorage.setItem('music-player-volume', val.toString()); } catch (e) {}
+        emit('fm:volume', { volume: val, isMuted: val === 0 });
     }
 
     function toggleMute() {
-        state.isMuted = !state.isMuted;
-        audio.muted = state.isMuted;
-        emit('fm:volume', { volume: state.volume, isMuted: state.isMuted });
+        if (volumeChannel) {
+            volumeChannel.toggleMute();
+            return;
+        }
+        if (state.isMuted) {
+            setVolume(state.volume > 0 ? state.volume : 0.7);
+        } else {
+            applyVolumeToAudio(state.volume, true);
+            emit('fm:volume', { volume: state.volume, isMuted: true });
+        }
+    }
+
+    // 订阅全站音量通道：其它播放器（背景视频 / 影院）调节时同步过来
+    if (volumeChannel) {
+        window.addEventListener('pipi:volume', function (e) {
+            var d = (e && e.detail) || {};
+            applyVolumeToAudio(typeof d.volume === 'number' ? d.volume : volumeChannel.get(), !!d.muted);
+            emit('fm:volume', { volume: state.volume, isMuted: state.isMuted });
+        });
     }
 
     function seek(percent) {
@@ -507,6 +558,7 @@ const managerConfigStr = JSON.stringify({
             if (state.playlist.length > 0) {
                 // Apply volume
                 audio.volume = state.volume;
+                audio.muted = state.isMuted;
 
                 var startIndex = 0;
                 if (state.playMode === 2) {

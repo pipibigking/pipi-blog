@@ -1518,6 +1518,92 @@ body:has(#nav-menu-panel.active) #canvas_sakura {
     white-space: nowrap;
 }
 
+/* ==========================================================================
+   胶囊导航 · 质感打磨
+   --------------------------------------------------------------------------
+   在既有毛玻璃胶囊的基础上补三层细节：
+   1. 胶囊顶部一条极细的高光线，让它看起来是「浮」在页面上而不是贴在上面
+   2. 激活项用主题色渐变描边 + 柔光，和 hover 的浅底明显区分
+   3. 所有状态切换统一走同一条弹簧曲线，避免 hover / active 之间速度不一致
+   ========================================================================== */
+
+#navbar.firefly-navbar > .firefly-nav-shell {
+    background:
+        linear-gradient(
+            to bottom,
+            color-mix(in oklab, white 10%, transparent) 0%,
+            transparent 42%
+        ),
+        var(--nav-pill-surface) !important;
+    transition:
+        background-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        padding 360ms cubic-bezier(0.22, 1, 0.36, 1),
+        backdrop-filter 360ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+:root.dark #navbar.firefly-navbar > .firefly-nav-shell {
+    background:
+        linear-gradient(
+            to bottom,
+            color-mix(in oklab, white 5%, transparent) 0%,
+            transparent 42%
+        ),
+        var(--nav-pill-surface) !important;
+}
+
+#navbar.firefly-navbar .nav-link,
+#navbar.firefly-navbar .nav-brand,
+#navbar.firefly-navbar .nav-actions :is(
+    #scheme-switch,
+    #site-theme-switch,
+    #music-player-switch,
+    #bg-player-toggle,
+    #display-settings-switch,
+    #nav-menu-switch,
+    #search-switch,
+    .font-switch-btn
+) {
+    transition:
+        color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* 激活项：主题色渐变描边 + 柔光，明显区别于 hover 的浅底 */
+#navbar.firefly-navbar .nav-link.nav-link-active,
+#navbar.firefly-navbar .nav-link.active {
+    background: color-mix(in oklab, var(--primary) 12%, var(--card-bg)) !important;
+    border-color: color-mix(in oklab, var(--primary) 34%, transparent) !important;
+    box-shadow:
+        0 6px 18px -10px color-mix(in oklab, var(--primary) 55%, transparent),
+        inset 0 1px 0 color-mix(in oklab, white 30%, transparent) !important;
+}
+
+/* 工具按钮 hover：轻微上浮 + 主题色柔光 */
+#navbar.firefly-navbar .nav-actions :is(
+    #scheme-switch,
+    #site-theme-switch,
+    #music-player-switch,
+    #bg-player-toggle,
+    #display-settings-switch,
+    #nav-menu-switch,
+    #search-switch,
+    .font-switch-btn
+):hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 8px 20px -12px color-mix(in oklab, var(--primary) 60%, transparent) !important;
+}
+
+/* 品牌胶囊 hover：同样给一点浮起感 */
+#navbar.firefly-navbar .nav-brand:hover {
+    transform: translateY(-1px) !important;
+    border-color: color-mix(in oklab, var(--primary) 26%, transparent) !important;
+}
+
 /* ≤480px 常见手机视口：再收紧工具按钮，给头像和昵称留出完整空间 */
 @media (max-width: 480px) {
     #navbar.firefly-navbar .nav-actions :is(
