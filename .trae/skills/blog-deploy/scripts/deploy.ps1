@@ -45,19 +45,37 @@ robocopy (Join-Path $buildDir "dist") $pub /E /XD (Join-Path $buildDir "dist\ass
 New-Item -ItemType Directory -Path (Join-Path $pub "assets\videos") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $pub "assets\music") -Force | Out-Null
 
+$fileLimit = 10MB
 Get-ChildItem (Join-Path $buildDir "dist\assets\videos") -Filter *.mp4 | ForEach-Object {
-    & $ffmpeg -hide_banner -loglevel error -y -i $_.FullName -vf "scale='min(1920,iw)':-2" -c:v libx264 -preset faster -crf 26 -c:a aac -b:a 96k -movflags +faststart (Join-Path $pub ("assets\videos\" + $_.Name))
+    $out = Join-Path $pub ("assets\videos\" + $_.Name)
+    $ladder = @(
+        @{ vf = "scale='min(1280,iw)':-2"; crf = 28; ab = "64k" },
+        @{ vf = "scale='min(960,iw)':-2";  crf = 31; ab = "48k" },
+        @{ vf = "scale='min(720,iw)':-2";  crf = 33; ab = "32k" }
+    )
+    foreach ($step in $ladder) {
+        & $ffmpeg -hide_banner -loglevel error -y -i $_.FullName -vf $step.vf -c:v libx264 -preset veryfast -crf $step.crf -c:a aac -b:a $step.ab -movflags +faststart $out
+        if ((Get-Item $out).Length -le $fileLimit) { break }
+    }
+    if ((Get-Item $out).Length -gt $fileLimit) { Write-Output "WARN video over limit: $($_.Name)" }
 }
 Get-ChildItem (Join-Path $buildDir "dist\assets\music") -Filter *.mp3 | ForEach-Object {
-    & $ffmpeg -hide_banner -loglevel error -y -i $_.FullName -c:a libmp3lame -b:a 128k (Join-Path $pub ("assets\music\" + $_.Name))
+    $out = Join-Path $pub ("assets\music\" + $_.Name)
+    foreach ($bitrate in @("128k", "96k", "64k")) {
+        & $ffmpeg -hide_banner -loglevel error -y -i $_.FullName -c:a libmp3lame -b:a $bitrate $out
+        if ((Get-Item $out).Length -le $fileLimit) { break }
+    }
 }
 
 $commit = git -C $localRepo log -1 --format="%h %s" origin/main
 $mb = [math]::Round((((Get-ChildItem $pub -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB), 2)
 
-$rewriteScript = Join-Path $PSScriptRoot "rewrite-assets.mjs"
-node $rewriteScript $src
-if ($LASTEXITCODE -ne 0) { throw "asset rewrite failed" }
+$adapterText = Get-Content $prepareScript -Raw
+if ($adapterText -match "__trae_deploy_assets__") {
+    $rewriteScript = Join-Path $PSScriptRoot "rewrite-assets.mjs"
+    node $rewriteScript $src
+    if ($LASTEXITCODE -ne 0) { throw "asset rewrite failed" }
+}
 
 $adapt = node $prepareScript --source-dir $src | ConvertFrom-Json
 if (-not $adapt.ok) { throw "prepare-static-function failed: $($adapt.error.message)" }
@@ -74,9 +92,25 @@ if (-not $create.ok) { throw "deployment create failed" }
 $depId = $create.data.deployment_id
 
 & $deployCli deployments wait --deployment-id $depId | Out-Null
+$state = (& $deployCli deployments get --deployment-id $depId | ConvertFrom-Json).data
+if ($state.status -ne 9) {
+    Write-Output "DEPLOY_FAILED id=$depId status=$($state.status)"
+    exit 1
+}
 
 Remove-Item $buildDir -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $src -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $adapt.data.source_dir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Output "DEPLOY_OK id=$depId commit=$commit sizeMB=$mb url=https://$siteDomain"
+
+try {
+    $live = Invoke-WebRequest -Uri ("https://$siteDomain/?cb=" + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()) -UseBasicParsing -TimeoutSec 30
+    $liveVer = ([regex]::Matches($live.Content, '/_assets/([a-f0-9]{32})/') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique) -join ","
+    Write-Output "LIVE status=$($live.StatusCode) assetVer=$liveVer"
+    if ($adapt.data.version_id -and $liveVer -ne $adapt.data.version_id) {
+        Write-Output "LIVE_WARN version mismatch: expected $($adapt.data.version_id) got $liveVer"
+    }
+} catch {
+    Write-Output "LIVE_CHECK_FAILED $($_.Exception.Message)"
+}

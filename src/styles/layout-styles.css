@@ -945,75 +945,107 @@ html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.
         right: 0.7rem !important;
     }
 
-    /* 首页卡片：紧贴媒体带下方，整体紧凑化（原 top 间距 1.8rem → 1rem） */
+    /* ── 首页卡片：移动端重做 ───────────────────────────────────
+     * 旧版把整张卡片压到 1.15rem 内边距、社交贴纸用 -43px 悬在卡片外，
+     * 加上 rgba(22,26,38,.44) + blur 在深色视频上糊成脏灰色 —— 首屏很难看。
+     * 新版：奶油实底纸片、深色文字、社交图标收进卡片、内容纵向留白。 */
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card {
         top: calc(4.5rem + 8px + 100vw * 9 / 16 + 1rem) !important;
         transform: translate(-50%, 0) !important;
+        padding: 1.6rem 1.15rem 1.25rem !important;
+        color: #2a2430 !important;
     }
-
-    /* 卡片移出壁纸后压在页面底色上：给玻璃框加实底，保证白色文字在浅色主题下可读 */
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card::before {
-        background: rgba(22, 26, 38, 0.44);
-        border-color: rgba(255, 246, 219, 0.28);
-        -webkit-backdrop-filter: blur(14px) saturate(1.15);
-        backdrop-filter: blur(14px) saturate(1.15);
-    }
-
-    /* —— 首屏竖直尺寸整体收小：卡片内容紧凑化 —— */
-    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card {
-        padding: 1.15rem 1rem 0 !important;
+        background: #fffaf3 !important;
+        border-color: rgba(255, 255, 255, 0.92) !important;
+        border-radius: 18px;
+        box-shadow: 0 20px 46px -16px rgba(28, 24, 38, 0.32), 0 6px 16px -6px rgba(28, 24, 38, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card::after {
-        width: 60px !important;
-        height: 15px !important;
+        width: 68px !important;
+        height: 16px !important;
         top: -8px !important;
     }
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card h1,
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__subtitle,
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__identity {
+        color: #2a2430 !important;
+        text-shadow: none !important;
+    }
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__identity {
+        margin: 0.7rem 0 0.15rem !important;
+        font-size: 0.72rem !important;
+        opacity: 0.72;
+    }
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__identity-mark {
+        background: #e8899c;
+    }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__avatar-wrap {
-        width: 46px !important;
-        height: 46px !important;
+        width: 56px !important;
+        height: 56px !important;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__avatar {
-        border-radius: 11px;
+        border-radius: 13px;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__avatar-sticker {
         top: -0.5rem !important;
         left: calc(100% - 0.6rem) !important;
-        width: 54px !important;
-    }
-    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__identity {
-        margin: 0.55rem 0 0.15rem !important;
-        font-size: 0.72rem !important;
+        width: 58px !important;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card h1 {
-        font-size: clamp(1.55rem, 6.4vw, 2rem) !important;
+        font-size: clamp(1.85rem, 8vw, 2.35rem) !important;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__subtitle {
-        margin: 0.45rem 0 0 !important;
-        font-size: 0.84rem !important;
-        line-height: 1.5;
+        margin: 0.65rem 0 0 !important;
+        font-size: 0.8rem !important;
+        line-height: 1.65;
+        opacity: 0.8;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__nav {
-        margin-top: 0.7rem !important;
-        gap: 0.3rem 0.95rem !important;
+        margin-top: 1.1rem !important;
+        gap: 0.5rem !important;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__nav a {
-        font-size: 0.76rem !important;
+        min-width: 4.5rem;
+        min-height: 2rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.3rem 0.8rem;
+        border: 1px solid rgba(232, 137, 156, 0.3);
+        border-radius: 999px;
+        background: rgba(232, 137, 156, 0.1);
+        color: #b0576b !important;
+        font-size: 0.75rem !important;
+        font-weight: 600;
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__socials {
-        margin-top: 0.8rem !important;
-        margin-bottom: -43px !important;
-        gap: 10px;
+        margin-top: 1.1rem !important;
+        margin-bottom: 0 !important; /* 贴纸收回卡片内 */
+        gap: 0.75rem;
+        padding-top: 0.95rem;
+        border-top: 1px solid rgba(42, 36, 48, 0.08);
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__social-link {
-        width: 32px !important;
-        height: 43px !important;
-        font-size: 0.88rem !important;
-        padding: 0 0 6px !important;
+        width: 40px !important;
+        height: 40px !important;
+        padding: 0 !important;
+        align-items: center !important;
+        font-size: 1rem !important;
+        transform: none !important;
+    }
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card__social-link::before {
+        inset: 0;
+        border-radius: 12px;
+        transform: none;
     }
 
-    /* 滚动指示器：缩小并上移，避免与紧凑后的卡片底部拥挤 */
+    /* 滚动指示器：卡片重做后变高，箭头改到卡片下方（按媒体带高度反推），避免被压住 */
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .scroll-down-indicator {
-        bottom: 7.5rem !important;
+        top: calc(4.5rem + 8px + 100vw * 9 / 16 + 1rem + 21rem) !important;
+        bottom: auto !important;
         color: color-mix(in oklab, var(--text-color) 72%, transparent);
     }
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .scroll-down-indicator .scroll-down-icon {

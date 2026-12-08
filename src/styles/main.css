@@ -1132,3 +1132,15 @@ html:not([data-bg-video-playing]) .an-now__wave i {
     transform: none;
   }
 }
+
+/* ImageWrapper 图片淡入：纯 CSS，不依赖 JS 把 opacity-0 改成 1。
+   旧版依赖外部脚本，头像等不在其选择器范围内 → 首屏一直空白方块。
+   现在图片必定可见，只做一次轻微的入场动画。 */
+@keyframes image-wrapper-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.image-wrapper__img {
+  opacity: 1;
+  animation: image-wrapper-fade-in 420ms ease-out both;
+}

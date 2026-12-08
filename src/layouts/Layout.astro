@@ -35,6 +35,10 @@ import { getBackgroundImages, isHomePage } from "@/utils/layout-utils";
 import { url } from "@/utils/url-utils";
 
 import "@/styles/main.css";
+// 统计页样式必须全站加载：Swup 切页只替换容器内容，不更新 head。
+// 若把样式留在 analytics.astro 的 <style> 里，切页到统计页时它不会随附，
+// 图表会变成 0 高度的空白块（表现为「首次打开不显示、刷新后才正常」）。
+import "@/styles/analytics.css";
 import "@/styles/variables.styl";
 import "@/styles/markdown-extend.styl";
 import "@/styles/mouse.css";

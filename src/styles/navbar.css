@@ -1063,15 +1063,20 @@ body:has(#wallpaper-wrapper) #navbar.firefly-navbar.navbar-sticky-shadow > .fire
         gap: 0.18rem;
     }
 
+    /* 手机端只保留高频操作：搜索 / 显示设置 / 明暗 / 菜单。
+     * 音乐、视频面板入口收进菜单面板，字体与打赏在显示设置/菜单里也都有入口。
+     * 旧版把 7 个图标硬塞进一行，每个只剩 34px，误触率极高。 */
     #navbar.firefly-navbar #music-player-switch,
-    #navbar.firefly-navbar #bg-player-toggle {
+    #navbar.firefly-navbar #bg-player-toggle,
+    #navbar.firefly-navbar #font-switch,
+    #navbar.firefly-navbar a[href="/sponsor/"] {
         display: none !important;
     }
 
     #navbar.firefly-navbar .nav-actions > button,
     #navbar.firefly-navbar .nav-actions > a {
-        width: 34px;
-        height: 34px;
+        width: 38px;
+        height: 38px;
     }
 
     #navbar.firefly-navbar .menu-btn {

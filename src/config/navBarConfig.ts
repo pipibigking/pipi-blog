@@ -27,17 +27,18 @@ const getDynamicNavBarConfig = (): NavBarConfig => {
 		],
 	});
 
-	// 站点统计：从「关于」拆出，紧跟在「文章」之后
+	// 站点统计：紧跟在「文章」之后
 	links.push(LinkPresets.Analytics);
-
-	// 关于我：已提到「我的」之前，作为了解本人的唯一入口
-	links.push(LinkPresets.About);
 
 	// 博客更新日志
 	links.push(LinkPresets.BlogChangelog);
 
 	// 留言板
 	links.push(LinkPresets.Guestbook);
+
+	// 关于我：紧邻「我的」之前，作为了解本人的唯一入口。
+	// 放在「我的」下拉前面而不是中间，让「关于我 → 我的」成为连贯的一组。
+	links.push(LinkPresets.About);
 
 	// 我的及其子菜单
 	links.push({

@@ -875,10 +875,36 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 }
 
 @media (max-width: 767px) {
+	/* ── 手机端纸片卡：重做版式 ─────────────────────────────
+	 * 旧版问题：绝对定位 + padding-bottom:0 + backdrop-filter，
+	 * 导致头像/标题/快捷导航/社交图标全挤在 173px 内，
+	 * 社交图标溢出到卡片外、导航和副标题贴在一起、模糊把白底变灰。
+	 * 新版：奶油色实底纸片、内容纵向留白、社交图标收进卡片内。 */
 	.home-wallpaper-card {
-		width: min(calc(100vw - 2rem), 360px);
-		padding: 1.7rem 1rem 0;
+		width: min(calc(100vw - 1.75rem), 372px);
+		padding: 1.9rem 1.15rem 1.35rem;
+		top: 52%;
 	}
+	.home-wallpaper-card::before {
+		/* 实底奶油色：backdrop-filter 在深色视频上会模糊成脏灰色，手机端直接不用毛玻璃 */
+		background: #fffaf3;
+		border: 1px solid rgba(255, 255, 255, 0.9);
+		border-radius: 18px;
+		box-shadow:
+			0 20px 46px -16px rgba(28, 24, 38, 0.34),
+			0 6px 16px -6px rgba(28, 24, 38, 0.16),
+			inset 0 1px 0 rgba(255, 255, 255, 0.9);
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+	.home-wallpaper-card,
+	.home-wallpaper-card h1,
+	.home-wallpaper-card__subtitle,
+	.home-wallpaper-card__identity {
+		color: #2a2430;
+		text-shadow: none;
+	}
+	.home-wallpaper-card__identity-mark { background: #e8899c; }
 
 	.home-wallpaper-card::after {
 		width: 70px;
@@ -911,31 +937,65 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 	}
 
 	.home-wallpaper-card__identity {
-		margin-top: 0.62rem;
-		font-size: 0.7rem;
+		margin-top: 0.8rem;
+		font-size: 0.72rem;
+		opacity: 0.72;
 	}
 
 	.home-wallpaper-card h1 {
-		font-size: clamp(1.95rem, 10vw, 2.6rem);
+		margin-top: 0.15rem;
+		font-size: clamp(2rem, 10.5vw, 2.7rem);
 	}
 
 	.home-wallpaper-card__subtitle {
-		margin-top: 0.6rem;
-		font-size: 0.78rem;
+		margin-top: 0.7rem;
+		font-size: 0.8rem;
+		line-height: 1.65;
+		opacity: 0.8;
 	}
 
 	.home-wallpaper-card__nav {
-		gap: 0.35rem 0.72rem;
-		margin-top: 0.88rem;
+		gap: 0.5rem;
+		margin-top: 1.15rem;
 	}
-
 	.home-wallpaper-card__nav a {
-		font-size: 0.7rem;
+		min-width: 4.6rem;
+		min-height: 2rem;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0.3rem 0.8rem;
+		border: 1px solid rgba(232, 137, 156, 0.28);
+		border-radius: 999px;
+		background: rgba(232, 137, 156, 0.1);
+		color: #b0576b;
+		font-size: 0.75rem;
+		font-weight: 600;
 	}
 
 	.home-wallpaper-card__socials {
-		margin-top: 0.9rem;
+		gap: 0.7rem;
+		margin-top: 1.1rem;
+		margin-bottom: 0; /* 取消桌面端 -49px 的「贴纸悬挂」效果，图标收回卡片内 */
+		padding-top: 0.95rem;
+		border-top: 1px solid rgba(42, 36, 48, 0.08);
 	}
+	.home-wallpaper-card__social-link {
+		width: 40px;
+		height: 40px;
+		padding: 0;
+		align-items: center; /* 图标垂直居中，不再贴底 */
+		border-radius: 12px;
+		font-size: 1rem;
+		transform: none;
+	}
+	.home-wallpaper-card__social-link::before {
+		inset: 0;
+		border-radius: 12px;
+		transform: none;
+		box-shadow: 0 4px 10px rgba(82, 64, 38, 0.16);
+	}
+	.home-wallpaper-card__social-icon { background: transparent; transform: none; }
 
 	.home-wallpaper-sticker[data-home-wallpaper-mobile="false"] {
 		display: none;
@@ -946,14 +1006,14 @@ html.is-page-transitioning #wallpaper-wrapper.homepage-fullscreen-decor {
 		width: clamp(44px, 14vw, 64px);
 	}
 
-	/* 滚动箭头移到两行立绘之间的空隙（约 75%Y），不再被立绘盖住。
-	 * 立绘下移后第一行 63%~70%、第二行 79%~86%，箭头落在中间空档。
-	 * 加 body 提升特异性：main.css 中同选择器规则后加载，会覆盖普通写法。 */
+	/* 滚动箭头放在重做后的纸片卡片正下方：按媒体带高度 + 卡片高度反推 top。
+	 * 旧版用 bottom: 25% 会被更高卡片压住，只露半截箭头。 */
 	html[data-wallpaper-mode="fullscreen"]
 		body
 		#wallpaper-wrapper.wallpaper-fullscreen
 		.scroll-down-indicator {
-		bottom: 25% !important;
+		top: calc(4.5rem + 8px + 100vw * 9 / 16 + 1rem + 20.5rem) !important;
+		bottom: auto !important;
 	}
 
 }

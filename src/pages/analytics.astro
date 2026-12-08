@@ -11,8 +11,8 @@ const historicalVisitors = umami.historicalStats?.visitors ?? 0;
 const historicalPageviews = umami.historicalStats?.pageviews ?? 0;
 const hasPublicStats = Boolean(umami.websiteId && shareId && shareApiBase);
 
-const activityArt = url("/assets/images/analytics/visitor-activity-character.png");
-const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
+const activityArt = url("/assets/images/analytics/visitor-activity-character.webp");
+const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
 ---
 
 <MainGridLayout title="站点统计" description="基于 Umami 公开数据的站点访问统计">
@@ -61,6 +61,8 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
         </div>
       </div>
 
+      <!-- Hero 主视觉：小精灵立绘从右下浮出，与光晕网格叠成层次；不接收事件、不参与排版。 -->
+      <img class="an-hero__art" src={activityArt} alt="" aria-hidden="true" decoding="async" />
       <div class="an-hero__rail" aria-hidden="true">
         <span>PIPI / 2026</span>
         <span></span>
@@ -143,7 +145,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
 
         <!-- ================= 活跃时段热力 ================= -->
         <section class="an-panel an-activity card-base" aria-labelledby="analytics-activity-title">
-          <img class="an-activity__art" src={activityArt} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+          <img class="an-activity__art" src={activityArt} alt="" aria-hidden="true" decoding="async" />
           <header class="an-panel__head">
             <div>
               <span class="an-panel__eyebrow">HOURLY ACTIVITY</span>
@@ -188,7 +190,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
 
         <!-- ================= 流量来源 ================= -->
         <section class="an-panel card-base" aria-labelledby="analytics-source-title">
-          <img class="an-source__art" src={pushArt} alt="" aria-hidden="true" loading="lazy" decoding="async" />
+          <img class="an-source__art" src={pushArt} alt="" aria-hidden="true" decoding="async" />
           <header class="an-panel__head an-panel__head--compact">
             <div>
               <span class="an-panel__eyebrow">REFERRERS</span>
@@ -223,33 +225,25 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
       </a>
     </footer>
   </div>
-</MainGridLayout>
-
-<script type="application/json" id="analytics-config" set:html={JSON.stringify({ shareId, shareApiBase, historicalVisitors, historicalPageviews })} />
-
-<script is:inline data-swup-ignore-script>
+<!-- define:vars + is:inline：Astro 会把脚本原样保留在此处（容器内），Swup 切页时随新页面一起到达并重新执行。
+     普通 <script> 会被 Astro 提取到 body 末尾、脱离 swup 容器，切页后随旧 DOM 一起消失 —— 这就是「首次打开不显示、刷新才正常」的根因。 -->
+<script is:inline define:vars={{ cfgShareId: shareId, cfgApiBase: shareApiBase, cfgHistoricalVisitors: historicalVisitors, cfgHistoricalPageviews: historicalPageviews }}>
 (() => {
-  // 幂等守卫：Swup 切页后脚本不会被重跑，这里手动重跑一次渲染。
-  // （带 define:vars 的脚本会被 Astro 丢掉 data-swup-ignore-script，
-  //   每次切页都重跑并叠加监听器；所以配置改用 application/json 传递。）
+  // 本脚本随 swup 容器一起换页，每次进入统计页都会重新执行。
+  // 用 runId 让上一次进入留下的异步请求与定时器自动失效，避免叠加渲染。
   const root = document.getElementById("analytics-page");
   if (!root) return;
-  if (window.__pipiAnalyticsRunning) return;
-  window.__pipiAnalyticsRunning = true;
+  const RUN = (window.__pipiAnalyticsRun || 0) + 1;
+  window.__pipiAnalyticsRun = RUN;
+  const alive = () => window.__pipiAnalyticsRun === RUN && !!document.getElementById("analytics-page");
 
-  // 配置来自 <script type="application/json" id="analytics-config">
-  let cfg = {};
-  try {
-    cfg = JSON.parse(document.getElementById("analytics-config")?.textContent || "{}");
-  } catch (_) {}
-  const shareId = String(cfg.shareId || "");
-  const apiBase = String(cfg.shareApiBase || "").replace(/\/+$/, "");
-  const historicalVisitors = Number(cfg.historicalVisitors) || 0;
-  const historicalPageviews = Number(cfg.historicalPageviews) || 0;
+  const shareId = String(cfgShareId || "");
+  const apiBase = String(cfgApiBase || "").replace(/\/+$/, "");
+  const historicalVisitors = Number(cfgHistoricalVisitors) || 0;
+  const historicalPageviews = Number(cfgHistoricalPageviews) || 0;
 
   // 元素在 Swup 切页后会被替换成新的节点，所以每次渲染前重新取一遍
   const $ = (id) => document.getElementById(id);
-  const inPage = () => !!$("analytics-page");
   const SHARE_CACHE = "pipi:analytics:share";
   const localHosts = new Set(["localhost", "127.0.0.1", "::1", "0.0.0.0"]);
   const isLocal = localHosts.has(location.hostname.toLowerCase()) || location.protocol === "file:";
@@ -393,10 +387,13 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
     const dots = points.map((p, i) =>
       `<circle class="an-dot an-dot--views" data-i="${i}" cx="${x(i).toFixed(1)}" cy="${yV(p.v).toFixed(1)}" r="3" />`).join("");
 
+    // SVG 渐变的 stop-color 不支持 CSS 变量（浏览器会 fallback 成黑色），
+    // 必须先把 --primary 解析成实际色值再写进 stop。
+    const primaryColor = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim() || "#4f7cff";
     chartEl.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="访问趋势图">
       <defs><linearGradient id="anArea" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="var(--primary)" stop-opacity="0.32"/>
-        <stop offset="1" stop-color="var(--primary)" stop-opacity="0"/>
+        <stop offset="0" stop-color="${primaryColor}" stop-opacity="0.32"/>
+        <stop offset="1" stop-color="${primaryColor}" stop-opacity="0"/>
       </linearGradient></defs>
       ${grid}
       <path d="${areaPath}" fill="url(#anArea)" />
@@ -594,14 +591,19 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
     if (source) source.textContent = "内置演示数据";
   }
 
+  // 本地预览（localhost）不请求外部 Umami 接口：直连会因网络/CORS 挂起，
+  // 让页面停在「连接中」——这正是「首次打开不显示、刷新才正常」的元凶之一。
+  // 直接用演示数据渲染，状态条明确标注，不伪装成真实数据。
   async function load(force = false) {
-    if (!apiBase || !shareId) {
-      renderMock("演示数据 · 未配置 Umami 公开分享");
+    if (!alive()) return;
+    if (isLocal || !apiBase || !shareId) {
+      renderMock("演示数据 · 本地预览不统计");
       return;
     }
     setStatus("loading", "正在连接 Umami");
     try {
       const share = await getShare();
+      if (!alive()) return;
       const now = Date.now();
       const start = dayStart(now) - (range - 1) * 86400000;
       const [series, pages, referrers] = await Promise.all([
@@ -609,6 +611,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
         getMetrics(share, "metrics", { startAt: 0, endAt: now, type: "path", limit: 1000 }),
         getMetrics(share, "metrics", { startAt: start, endAt: now, type: "referrer", limit: 1000 }).catch(() => []),
       ]);
+      if (!alive()) return;
       renderChart(series);
       renderPages(pages);
       renderHeat(buildMockHourly());
@@ -624,11 +627,12 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
       setStatus("online", "Umami 数据已同步");
       const lu2 = $("analytics-last-update"); if (lu2) lu2.textContent = `更新于 ${new Date().toLocaleTimeString("zh-CN", { hour12: false })}`;
     } catch (err) {
-      renderMock(isLocal ? "演示数据 · 本地预览不统计" : "演示数据 · Umami 暂时不可达");
+      if (!alive()) return;
+      renderMock("演示数据 · Umami 暂时不可达");
     }
   }
 
-  // 事件用赋值式绑定：Swup 切页后重跑不会叠加监听器
+  // 事件用赋值式绑定：脚本每次进入都会重跑，用 onclick/oninput 覆盖式绑定不会叠加。
   const bindEvents = () => {
     const rangeBtns = [...document.querySelectorAll(".an-range__btn")];
     rangeBtns.forEach((btn) => {
@@ -643,243 +647,13 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.png");
     if (refreshBtn) refreshBtn.onclick = () => load(true);
   };
 
-  // 每次进入统计页：重新绑定事件（DOM 已被 Swup 替换）+ 重新拉数据
-  const enter = () => {
-    if (!inPage()) return;
-    bindEvents();
-    load();
-  };
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", enter, { once: true });
-  else enter();
-  document.addEventListener("astro:page-load", enter);
-  document.addEventListener("swup:page:view", enter);
-  document.addEventListener("swup:content:replace", enter);
+  bindEvents();
+  load();
 })();
 </script>
+</MainGridLayout>
 
-<style>
-  .analytics-page { display: flex; flex-direction: column; gap: 1.1rem; color: var(--text-color); }
+<!-- 本页大量图表元素由 JS 动态插入（热力格、折线、环形段、条形、排名），
+     它们不会带 Astro 的 scoped cid 属性，所以样式必须走 global 才能命中。
+     所有类名统一用 an- 前缀，不污染全局。 -->
 
-  /* ================= Hero ================= */
-  .an-hero { position: relative; overflow: hidden; padding: 1.7rem 1.9rem 1.3rem; }
-  .an-hero::before {
-    content: ""; position: absolute; inset: -40% -10% auto auto; width: 26rem; height: 26rem;
-    border-radius: 50%; pointer-events: none;
-    background: radial-gradient(circle, color-mix(in oklab, var(--primary) 22%, transparent), transparent 68%);
-    filter: blur(20px);
-  }
-  .an-hero__grid { position: relative; display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; align-items: flex-start; }
-  .an-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; color: var(--primary); }
-  .an-kicker__signal { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--primary); box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent); animation: an-pulse 2.4s ease-in-out infinite; }
-  @keyframes an-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.35); opacity: 0.55; } }
-  .an-hero h1 { margin: 0.55rem 0 0.4rem; font-size: 2.1rem; font-weight: 800; letter-spacing: -0.01em; }
-  .an-hero__lead { margin: 0; max-width: 34rem; color: var(--content-meta); font-size: 0.9rem; line-height: 1.65; }
-  .an-hero__notes { display: flex; flex-wrap: wrap; gap: 1.1rem; margin-top: 0.9rem; font-size: 0.74rem; color: var(--content-meta); }
-  .an-hero__notes span { display: inline-flex; align-items: center; gap: 0.32rem; }
-  .an-hero__notes :global(svg) { width: 0.95rem; height: 0.95rem; color: var(--primary); }
-
-  .an-hero__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 0.8rem; }
-  .an-status { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.38rem 0.85rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
-  .an-status__dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
-  .an-status[data-state="loading"] { color: #d97706; background: color-mix(in srgb, #d97706 12%, transparent); }
-  .an-status[data-state="online"] { color: #059669; background: color-mix(in srgb, #059669 12%, transparent); }
-  .an-status[data-state="offline"] { color: #dc2626; background: color-mix(in srgb, #dc2626 12%, transparent); }
-  .an-status[data-state="demo"] {
-    color: var(--primary);
-    background: color-mix(in srgb, var(--primary) 10%, transparent);
-    border: 1px dashed color-mix(in srgb, var(--primary) 45%, transparent);
-  }
-  .an-hero__stamp { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; font-size: 0.66rem; letter-spacing: 0.1em; color: var(--content-meta); }
-  .an-hero__stamp strong { font-size: 0.95rem; letter-spacing: 0; color: var(--primary); }
-  .an-refresh {
-    display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.8rem;
-    border: 1px solid var(--line-divider); border-radius: 0.6rem; background: transparent;
-    color: var(--text-color); font-size: 0.75rem; cursor: pointer;
-    transition: border-color 180ms ease, color 180ms ease, transform 200ms ease;
-  }
-  .an-refresh:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
-  .an-refresh :global(svg) { width: 0.95rem; height: 0.95rem; }
-  .an-hero__rail { position: relative; display: flex; align-items: center; gap: 0.8rem; margin-top: 1.3rem; padding-top: 0.9rem; border-top: 1px dashed var(--line-divider); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.16em; color: var(--content-meta); opacity: 0.7; }
-  .an-hero__rail span:nth-child(2) { flex: 1; height: 1px; background: var(--line-divider); }
-
-  /* ================= 概览卡 ================= */
-  .an-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
-  .an-stat {
-    --accent: var(--primary);
-    position: relative; overflow: hidden;
-    display: flex; flex-direction: column; gap: 0.22rem;
-    padding: 1.1rem 1.2rem; border-radius: 1.1rem;
-    border: 1px solid var(--line-divider);
-    background: color-mix(in oklab, var(--card-bg) 96%, transparent);
-    transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease, border-color 240ms ease;
-  }
-  .an-stat::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent); }
-  .an-stat::after {
-    content: ""; position: absolute; right: -2.5rem; bottom: -2.5rem; width: 8rem; height: 8rem; border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in oklab, var(--accent) 20%, transparent), transparent 70%);
-    pointer-events: none;
-  }
-  .an-stat:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--accent) 40%, var(--line-divider)); box-shadow: 0 16px 34px -22px color-mix(in oklab, var(--accent) 60%, transparent); }
-  .an-stat--blue { --accent: #3b82f6; }
-  .an-stat--mint { --accent: #10b981; }
-  .an-stat--gold { --accent: #f59e0b; }
-  .an-stat--violet { --accent: #8b5cf6; }
-  .an-stat__topline { display: flex; align-items: center; justify-content: space-between; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; color: var(--accent); }
-  .an-stat__topline :global(svg) { width: 1.15rem; height: 1.15rem; opacity: 0.85; }
-  .an-stat strong { margin-top: 0.35rem; font-size: 2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .an-stat__name { font-size: 0.8rem; font-weight: 600; }
-  .an-stat small { font-size: 0.66rem; color: var(--content-meta); }
-
-  /* ================= 布局 ================= */
-  .an-layout { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
-  .an-main, .an-side { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
-
-  .an-panel { position: relative; overflow: hidden; padding: 1.3rem 1.4rem; }
-  .an-panel__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-  .an-panel__head--compact { margin-bottom: 0.8rem; }
-  .an-panel__eyebrow { display: block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; color: var(--primary); }
-  .an-panel__head h2 { margin: 0.2rem 0 0; font-size: 1.1rem; font-weight: 700; }
-  .an-panel__desc { margin: 0.25rem 0 0; font-size: 0.74rem; color: var(--content-meta); }
-  .an-badge { padding: 0.28rem 0.7rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600; color: var(--primary); background: color-mix(in oklab, var(--primary) 10%, transparent); white-space: nowrap; }
-
-  .an-range { display: inline-flex; gap: 0.2rem; padding: 0.22rem; border-radius: 0.7rem; background: color-mix(in oklab, var(--primary) 8%, transparent); }
-  .an-range__btn { border: 0; background: transparent; color: var(--content-meta); font-size: 0.74rem; font-weight: 600; padding: 0.34rem 0.75rem; border-radius: 0.5rem; cursor: pointer; transition: background-color 180ms ease, color 180ms ease; }
-  .an-range__btn:hover { color: var(--text-color); }
-  .an-range__btn.is-active { background: var(--primary); color: #fff; }
-
-  /* ================= 趋势图 ================= */
-  .an-chart-wrap { position: relative; }
-  .an-chart { width: 100%; min-height: 250px; }
-  .an-chart :global(svg) { display: block; width: 100%; height: 250px; overflow: visible; }
-  .an-chart__empty { display: flex; align-items: center; justify-content: center; min-height: 240px; color: var(--content-meta); font-size: 0.85rem; }
-  :global(.an-grid) { stroke: var(--line-divider); stroke-width: 1; stroke-dasharray: 4 4; }
-  :global(.an-xlabel) { fill: var(--content-meta); font-size: 10px; }
-  :global(.an-line) { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-  :global(.an-line--views) { stroke: var(--primary); }
-  :global(.an-line--visitors) { stroke: #10b981; stroke-width: 2; stroke-dasharray: 5 4; }
-  :global(.an-guide) { stroke: var(--primary); stroke-width: 1; stroke-dasharray: 3 3; transition: opacity 160ms ease; pointer-events: none; }
-  :global(.an-band) { fill: transparent; cursor: crosshair; }
-  :global(.an-dot) { fill: var(--card-bg); stroke: var(--primary); stroke-width: 2; opacity: 0; transition: opacity 160ms ease, r 160ms ease; pointer-events: none; }
-  :global(.an-dot.is-active) { opacity: 1; r: 5; }
-  .an-chart__tooltip {
-    position: absolute; top: 0.6rem; z-index: 3; pointer-events: none;
-    display: flex; flex-direction: column; gap: 0.22rem;
-    padding: 0.55rem 0.75rem; border-radius: 0.7rem;
-    border: 1px solid var(--line-divider);
-    background: color-mix(in oklab, var(--card-bg) 96%, transparent);
-    box-shadow: 0 14px 30px -18px rgb(15 23 42 / 0.5);
-    backdrop-filter: blur(12px);
-    font-size: 0.72rem; white-space: nowrap;
-  }
-  .an-chart__tooltip b { font-size: 0.76rem; }
-  .an-chart__tooltip span { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--content-meta); }
-  .an-chart-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.7rem; font-size: 0.72rem; color: var(--content-meta); }
-  .an-legend { display: flex; gap: 1rem; }
-  .an-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .an-legend__dot { width: 0.55rem; height: 0.55rem; border-radius: 50%; display: inline-block; }
-  .an-legend__dot--views { background: var(--primary); }
-  .an-legend__dot--visitors { background: #10b981; }
-  .an-chart__hint { margin-left: auto; }
-
-  /* ================= 热力 ================= */
-  .an-activity__art {
-    position: absolute; right: -1.2rem; bottom: -1.6rem; width: 11rem; height: auto;
-    opacity: 0.9; pointer-events: none;
-    filter: drop-shadow(0 12px 24px color-mix(in oklab, var(--primary) 30%, transparent));
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .an-activity:hover .an-activity__art { transform: translateY(-6px) rotate(-3deg) scale(1.04); }
-  .an-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 0.22rem; }
-  .an-heat__cell {
-    aspect-ratio: 1 / 2.2; border-radius: 0.3rem;
-    background: color-mix(in oklab, var(--primary) calc(var(--heat) * 92%), color-mix(in oklab, var(--primary) 8%, transparent));
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .an-heat__cell:hover { transform: scaleY(1.25); }
-  .an-heat__axis { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.64rem; color: var(--content-meta); }
-
-  /* ================= 热门页面 ================= */
-  .an-pages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-  .an-pages__item { display: grid; grid-template-columns: 1.7rem minmax(0, 1.4fr) minmax(60px, 2fr) 3.6rem; align-items: center; gap: 0.8rem; font-size: 0.8rem; }
-  .an-pages__rank { font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
-  .an-pages__path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .an-pages__bar { height: 0.45rem; border-radius: 999px; background: color-mix(in oklab, var(--primary) 12%, transparent); overflow: hidden; }
-  .an-pages__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 62%, #ec4899)); }
-  .an-pages__views { text-align: right; font-variant-numeric: tabular-nums; color: var(--content-meta); }
-  .an-pages__empty { color: var(--content-meta); font-size: 0.82rem; padding: 0.8rem 0; list-style: none; }
-
-  /* ================= 环形图 / 条形 ================= */
-  .an-donut { display: flex; align-items: center; gap: 1rem; }
-  .an-donut__svg { width: 7.5rem; height: 7.5rem; flex: 0 0 auto; }
-  :global(.an-donut__seg) { transition: stroke-width 200ms ease; cursor: pointer; }
-  :global(.an-donut__seg:hover) { stroke-width: 14; }
-  :global(.an-donut__num) { fill: var(--text-color); font-size: 18px; font-weight: 800; }
-  :global(.an-donut__cap) { fill: var(--content-meta); font-size: 8px; }
-  .an-donut__legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 0; }
-  .an-donut__legend li { display: flex; align-items: center; gap: 0.45rem; font-size: 0.76rem; }
-  .an-donut__legend i { width: 0.6rem; height: 0.6rem; border-radius: 0.2rem; flex: 0 0 auto; }
-  .an-donut__legend span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .an-donut__legend b { font-variant-numeric: tabular-nums; color: var(--content-meta); }
-
-  .an-bars { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 1rem; padding-top: 0.9rem; border-top: 1px dashed var(--line-divider); }
-  .an-bar { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr) 2.6rem; align-items: center; gap: 0.6rem; font-size: 0.76rem; }
-  .an-bar__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .an-bar__track { height: 0.4rem; border-radius: 999px; background: color-mix(in oklab, var(--text-color) 8%, transparent); overflow: hidden; }
-  .an-bar__track i { display: block; height: 100%; border-radius: 999px; }
-  .an-bar__val { text-align: right; font-variant-numeric: tabular-nums; color: var(--content-meta); }
-
-  /* ================= 来源 ================= */
-  .an-source__art {
-    position: absolute; right: -1.4rem; bottom: -1.8rem; width: 10rem; height: auto;
-    opacity: 0.88; pointer-events: none;
-    filter: drop-shadow(0 12px 24px color-mix(in oklab, #f59e0b 28%, transparent));
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .an-panel:hover .an-source__art { transform: translateY(-6px) rotate(3deg) scale(1.04); }
-  .an-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
-  .an-source { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 2.8rem; align-items: center; gap: 0.6rem; font-size: 0.76rem; }
-  .an-source__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .an-source__bar { height: 0.4rem; border-radius: 999px; background: color-mix(in oklab, var(--primary) 12%, transparent); overflow: hidden; }
-  .an-source__bar i { display: block; height: 100%; border-radius: 999px; background: var(--primary); }
-  .an-source__val { text-align: right; font-variant-numeric: tabular-nums; color: var(--content-meta); }
-
-  /* ================= 概况 ================= */
-  .an-pulse__list { margin: 0; display: flex; flex-direction: column; gap: 0.55rem; }
-  .an-pulse__row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.5rem; border-bottom: 1px dashed var(--line-divider); font-size: 0.78rem; }
-  .an-pulse__row:last-child { border-bottom: 0; padding-bottom: 0; }
-  .an-pulse__row dt { color: var(--content-meta); flex: 0 0 auto; }
-  .an-pulse__row dd { margin: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
-
-  /* ================= 页脚 ================= */
-  .an-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.4rem; }
-  .an-foot__eyebrow { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em; color: var(--primary); }
-  .an-foot p { margin: 0.3rem 0 0; max-width: 46rem; font-size: 0.72rem; line-height: 1.7; color: var(--content-meta); }
-  .an-foot__link { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.78rem; font-weight: 600; color: var(--primary); text-decoration: none; white-space: nowrap; transition: gap 200ms ease; }
-  .an-foot__link:hover { gap: 0.5rem; }
-  .an-foot__link :global(svg) { width: 0.95rem; height: 0.95rem; }
-
-  /* ================= 响应式 ================= */
-  @media (max-width: 1100px) {
-    .an-layout { grid-template-columns: minmax(0, 1fr); }
-    .an-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  }
-  @media (max-width: 640px) {
-    .an-hero { padding: 1.25rem 1.2rem 1rem; }
-    .an-hero h1 { font-size: 1.7rem; }
-    .an-hero__meta { align-items: flex-start; }
-    .an-hero__stamp { align-items: flex-start; }
-    .an-summary { grid-template-columns: minmax(0, 1fr); }
-    .an-panel { padding: 1.1rem 1.1rem; }
-    .an-pages__item { grid-template-columns: 1.5rem minmax(0, 1fr) 3.2rem; }
-    .an-pages__bar { display: none; }
-    .an-activity__art, .an-source__art { width: 7.5rem; opacity: 0.55; }
-    .an-donut { flex-direction: column; align-items: flex-start; }
-    .an-donut__legend { width: 100%; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .an-kicker__signal { animation: none; }
-    .an-stat, .an-activity__art, .an-source__art, .an-heat__cell { transition: none; }
-  }
-</style>
