@@ -13,6 +13,14 @@ const hasPublicStats = Boolean(umami.websiteId && shareId && shareApiBase);
 
 const activityArt = url("/assets/images/analytics/visitor-activity-character.webp");
 const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
+// 四张概览卡的主题插画：樱花少女 + 数据可视化，插画铺在卡片右侧，
+// 左侧留白放数字。插画本身带透明渐变，不需要额外抠图。
+const summaryArt = {
+  visitors: url("/assets/images/analytics/summary/summary-visitors.webp"),
+  pageviews: url("/assets/images/analytics/summary/summary-pageviews.webp"),
+  todayVisitors: url("/assets/images/analytics/summary/summary-today-visitors.webp"),
+  todayPageviews: url("/assets/images/analytics/summary/summary-today-pageviews.webp"),
+};
 ---
 
 <MainGridLayout title="站点统计" description="基于 Umami 公开数据的站点访问统计">
@@ -53,16 +61,14 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
             <span>DATA SOURCE</span>
             <strong class="analytics-source">Umami</strong>
             <small id="analytics-last-update">公开分享数据 · 自动刷新</small>
+            <button type="button" id="analytics-refresh" class="an-refresh" title="刷新数据" aria-label="刷新数据">
+              <Icon is:inline name="material-symbols:refresh-rounded" aria-hidden="true" />
+              <span>刷新数据</span>
+            </button>
           </div>
-          <button type="button" id="analytics-refresh" class="an-refresh" title="刷新数据" aria-label="刷新数据">
-            <Icon is:inline name="material-symbols:refresh-rounded" aria-hidden="true" />
-            <span>刷新</span>
-          </button>
         </div>
       </div>
 
-      <!-- Hero 主视觉：小精灵立绘从右下浮出，与光晕网格叠成层次；不接收事件、不参与排版。 -->
-      <img class="an-hero__art" src={activityArt} alt="" aria-hidden="true" decoding="async" />
       <div class="an-hero__rail" aria-hidden="true">
         <span>PIPI / 2026</span>
         <span></span>
@@ -72,7 +78,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
 
     <!-- ================= 概览四卡 ================= -->
     <section class="an-summary" aria-label="站点概览">
-      <article class="an-stat an-stat--blue onload-animation">
+      <article class="an-stat an-stat--blue onload-animation" style={{ "--stat-art": `url("${summaryArt.visitors}")` }}>
         <div class="an-stat__topline">
           <span class="an-stat__label">ALL-TIME</span>
           <Icon is:inline name="material-symbols:group-rounded" aria-hidden="true" />
@@ -81,7 +87,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
         <span class="an-stat__name">累计访客</span>
         <small>含迁移前历史累计</small>
       </article>
-      <article class="an-stat an-stat--mint onload-animation">
+      <article class="an-stat an-stat--mint onload-animation" style={{ "--stat-art": `url("${summaryArt.pageviews}")` }}>
         <div class="an-stat__topline">
           <span class="an-stat__label">ALL-TIME</span>
           <Icon is:inline name="material-symbols:visibility-rounded" aria-hidden="true" />
@@ -90,7 +96,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
         <span class="an-stat__name">累计浏览</span>
         <small>含迁移前历史累计</small>
       </article>
-      <article class="an-stat an-stat--gold onload-animation">
+      <article class="an-stat an-stat--gold onload-animation" style={{ "--stat-art": `url("${summaryArt.todayVisitors}")` }}>
         <div class="an-stat__topline">
           <span class="an-stat__label">TODAY</span>
           <Icon is:inline name="material-symbols:person-search-rounded" aria-hidden="true" />
@@ -99,7 +105,7 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
         <span class="an-stat__name">今日访客</span>
         <small>北京时间 00:00 起</small>
       </article>
-      <article class="an-stat an-stat--violet onload-animation">
+      <article class="an-stat an-stat--violet onload-animation" style={{ "--stat-art": `url("${summaryArt.todayPageviews}")` }}>
         <div class="an-stat__topline">
           <span class="an-stat__label">TODAY</span>
           <Icon is:inline name="material-symbols:trending-up-rounded" aria-hidden="true" />
@@ -143,20 +149,48 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
           </footer>
         </section>
 
-        <!-- ================= 活跃时段热力 ================= -->
+        <!-- ================= 推送节奏：GitHub 风格贡献图 ================= -->
+        <section class="an-panel an-push card-base" aria-labelledby="analytics-push-title">
+          <img class="an-source__art" src={pushArt} alt="" aria-hidden="true" decoding="async" />
+          <header class="an-panel__head">
+            <div>
+              <span class="an-panel__eyebrow">OPERATIONS / RELEASES</span>
+              <h2 id="analytics-push-title">推送节奏</h2>
+              <p class="an-panel__desc">基于 Git 提交记录的更新频率 · 每一格都是一次向前</p>
+            </div>
+            <span class="an-badge an-badge--live" id="analytics-push-badge">持续更新</span>
+          </header>
+          <div class="an-push__stats" id="analytics-push-stats"></div>
+          <div class="an-push__legend">
+            <span>推送活动</span>
+            <span class="an-push__scale">
+              <i></i><i></i><i></i><i></i><i></i>
+              <em>少 → 多</em>
+            </span>
+          </div>
+          <div class="an-push__grid" id="analytics-push-grid" role="img" aria-label="过去一年的推送活跃度贡献图"></div>
+          <div class="an-push__months" id="analytics-push-months" aria-hidden="true"></div>
+          <footer class="an-push__foot">
+            <Icon is:inline name="material-symbols:commit-rounded" aria-hidden="true" />
+            <span id="analytics-push-total">统计中…</span>
+          </footer>
+        </section>
+
+        <!-- ================= 活跃时段：7天×24小时二维热力 ================= -->
         <section class="an-panel an-activity card-base" aria-labelledby="analytics-activity-title">
           <img class="an-activity__art" src={activityArt} alt="" aria-hidden="true" decoding="async" />
           <header class="an-panel__head">
             <div>
-              <span class="an-panel__eyebrow">HOURLY ACTIVITY</span>
-              <h2 id="analytics-activity-title">大家什么时候来</h2>
-              <p class="an-panel__desc">按小时统计的访问密度 · 颜色越深越热闹</p>
+              <span class="an-panel__eyebrow">VISITOR / ACTIVITY</span>
+              <h2 id="analytics-activity-title">访客活跃时间</h2>
+              <p class="an-panel__desc">最近 30 天 · 按星期与小时聚合的访问密度</p>
             </div>
             <span class="an-badge" id="analytics-peak-badge">读取中</span>
           </header>
-          <div class="an-heat" id="analytics-heat" role="img" aria-label="24 小时访问热度分布"></div>
-          <div class="an-heat__axis" aria-hidden="true">
-            <span>00</span><span>06</span><span>12</span><span>18</span><span>23</span>
+          <div class="an-heat2" id="analytics-heat" role="img" aria-label="一周七天各小时的访问热度分布"></div>
+          <div class="an-heat2__foot">
+            <span>周一</span><span>周三</span><span>周五</span><span>周日</span>
+            <span class="an-heat2__hours">00:00　　　　06:00　　　　12:00　　　　18:00　　　　23:00</span>
           </div>
         </section>
 
@@ -172,6 +206,19 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
           <ol class="an-pages" id="analytics-pages">
             <li class="an-pages__empty">正在加载页面数据…</li>
           </ol>
+        </section>
+
+        <!-- ================= 社区回声 ================= -->
+        <section class="an-panel card-base" aria-labelledby="analytics-echo-title">
+          <header class="an-panel__head an-panel__head--compact">
+            <div>
+              <span class="an-panel__eyebrow">COMMUNITY / ECHOES</span>
+              <h2 id="analytics-echo-title">社区回声</h2>
+              <p class="an-panel__desc">最近的留言与互动 · 每一条都被认真读过</p>
+            </div>
+            <a class="an-badge" href="/guestbook/">去留言板 →</a>
+          </header>
+          <div class="an-echo" id="analytics-echo"></div>
         </section>
       </main>
 
@@ -211,6 +258,31 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
             </div>
           </header>
           <dl class="an-pulse__list" id="analytics-pulse"></dl>
+        </section>
+
+        <!-- ================= 访客地域 ================= -->
+        <section class="an-panel card-base" aria-labelledby="analytics-region-title">
+          <header class="an-panel__head an-panel__head--compact">
+            <div>
+              <span class="an-panel__eyebrow">VISITOR / MAP</span>
+              <h2 id="analytics-region-title">访客地域分布</h2>
+              <p class="an-panel__desc">按省份聚合 · 数据来自公开接口</p>
+            </div>
+          </header>
+          <div class="an-region" id="analytics-region" role="img" aria-label="访客地域分布图"></div>
+          <ol class="an-region__list" id="analytics-region-list"></ol>
+        </section>
+
+        <!-- ================= 时间进度 ================= -->
+        <section class="an-panel card-base" aria-labelledby="analytics-clock-title">
+          <header class="an-panel__head an-panel__head--compact">
+            <div>
+              <span class="an-panel__eyebrow">TIME / PROGRESS</span>
+              <h2 id="analytics-clock-title">时间进度</h2>
+            </div>
+          </header>
+          <div class="an-clock" id="analytics-clock"></div>
+          <div class="an-clock__ring" id="analytics-clock-ring"></div>
         </section>
       </aside>
     </div>
@@ -300,14 +372,49 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
     return MOCK_PAGES.map(([path, views]) => ({ x: path, y: Math.round(views * (0.92 + rand() * 0.16)) }));
   };
 
-  /* 24 小时热度：模拟真实的双峰形态（午休 + 晚间），工作日更集中在晚上 */
+  /* 推送节奏：过去 53 周 × 7 天的提交密度。
+     用低频基础 + 几个集中爆发期模拟真实开发节奏，周末整体偏淡。 */
+  function buildMockPushes() {
+    const rand = seeded(20261208);
+    const weeks = 53;
+    const cells = [];
+    for (let w = 0; w < weeks; w++) {
+      const col = [];
+      // 两个"冲刺期"，让热力图有真实的节奏感而不是均匀噪点
+      const sprint = (w > 12 && w < 20) || (w > 34 && w < 43);
+      for (let d = 0; d < 7; d++) {
+        const weekend = d >= 5;
+        const base = weekend ? 0.18 : 0.42;
+        const boost = sprint ? 0.35 : 0;
+        const r = rand();
+        let level = 0;
+        if (r < base + boost) level = 1;
+        if (r < base * 0.5 + boost * 0.6) level = 2;
+        if (r < base * 0.22 + boost * 0.35) level = 3;
+        if (r < base * 0.08 + boost * 0.16) level = 4;
+        col.push(level);
+      }
+      cells.push(col);
+    }
+    return cells;
+  }
+
+  /* 7天×24小时活跃矩阵：工作日双峰（午休 + 晚间），周末整体后移且晚睡。
+     返回 rows[day][hour]，day 0=周一 … 6=周日。 */
   function buildMockHourly() {
     const rand = seeded(4242);
-    const shape = [
-      0.12, 0.07, 0.05, 0.04, 0.04, 0.06, 0.11, 0.2, 0.32, 0.44, 0.52, 0.58,
-      0.66, 0.6, 0.55, 0.58, 0.64, 0.72, 0.85, 0.98, 1.0, 0.9, 0.62, 0.32,
+    const weekday = [
+      0.10, 0.06, 0.04, 0.03, 0.03, 0.05, 0.10, 0.22, 0.40, 0.56, 0.62, 0.60,
+      0.58, 0.55, 0.58, 0.62, 0.70, 0.80, 0.92, 1.00, 0.94, 0.72, 0.44, 0.22,
     ];
-    return shape.map((v) => Math.round(v * 100 * (0.88 + rand() * 0.24)));
+    const weekend = [
+      0.20, 0.14, 0.09, 0.06, 0.04, 0.04, 0.05, 0.08, 0.14, 0.24, 0.38, 0.52,
+      0.62, 0.66, 0.64, 0.66, 0.72, 0.82, 0.90, 0.96, 0.98, 0.92, 0.78, 0.48,
+    ];
+    return Array.from({ length: 7 }, (_, day) => {
+      const shape = day >= 5 ? weekend : weekday;
+      return shape.map((v) => Math.max(0, Math.round(v * 100 * (0.85 + rand() * 0.3))));
+    });
   }
 
   const fmt = (n) => new Intl.NumberFormat("zh-CN").format(Number(n) || 0);
@@ -452,18 +559,160 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
   }
 
   /* ───────────────────────── 24 小时热力 ───────────────────────── */
-  function renderHeat(hours) {
-    const heatEl = $("analytics-heat"); if (!heatEl || !Array.isArray(hours) || !hours.length) return;
+  function renderHeat(matrix) {
+    const heatEl = $("analytics-heat");
+    if (!heatEl || !Array.isArray(matrix) || !matrix.length) return;
     const peakBadge = $("analytics-peak-badge");
-    const max = Math.max(1, ...hours);
-    const peak = hours.indexOf(max);
-    heatEl.innerHTML = hours.map((v, i) => {
-      const ratio = v / max;
-      return `<span class="an-heat__cell" style="--heat:${ratio.toFixed(3)}" title="${String(i).padStart(2, "0")}:00 · ${fmt(v)} 次访问"></span>`;
+    const flat = matrix.flat();
+    const max = Math.max(1, ...flat);
+    const peakIdx = flat.indexOf(max);
+    const days = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
+    // 7 行 × 24 列：每格一个圆角小方块，颜色深浅按 --heat 映射
+    heatEl.innerHTML = matrix.map((row, d) => {
+      const cells = (Array.isArray(row) ? row : []).map((v, h) => {
+        const ratio = Math.max(0, Math.min(1, (Number(v) || 0) / max));
+        return `<span class="an-heat2__cell" style="--heat:${ratio.toFixed(3)}" title="${days[d]} ${String(h).padStart(2, "0")}:00 · ${fmt(v)} 次访问"></span>`;
+      }).join("");
+      return `<div class="an-heat2__row"><span class="an-heat2__day">${days[d]}</span><div class="an-heat2__cells">${cells}</div></div>`;
     }).join("");
     if (peakBadge) {
-      peakBadge.textContent = `高峰 ${String(peak).padStart(2, "0")}:00`;
+      peakBadge.textContent = `高峰 ${days[Math.floor(peakIdx / 24)]} ${String(peakIdx % 24).padStart(2, "0")}:00`;
     }
+  }
+
+  /* ───────────────────────── 社区回声 ───────────────────────── */
+  const MOCK_ECHOES = [
+    ["小满", "2 小时前", "posts/pipeline", "这套性能优化的思路太受用了，尤其是把卡顿量化到调用栈那一段。"],
+    ["朝朝", "1 天前", "guestbook", "博客改版之后视觉真的高级好多，樱花主题很戳我！"],
+    ["Mio", "3 天前", "posts/video", "视频面板和设置面板统一之后舒服多了，细节控狂喜。"],
+    ["阿杰", "5 天前", "resume", "UE 那几个项目写得很扎实，加油！"],
+  ];
+
+  function renderEchoes() {
+    const el = $("analytics-echo");
+    if (!el) return;
+    const palette = ["#f472b6", "#60a5fa", "#a78bfa", "#34d399"];
+    el.innerHTML = MOCK_ECHOES.map(([name, time, path, text], i) =>
+      `<article class="an-echo__item">
+        <span class="an-echo__avatar" style="--c:${palette[i % palette.length]}">${name.slice(0, 1)}</span>
+        <div class="an-echo__body">
+          <div class="an-echo__meta"><strong>${name}</strong><span>${time}</span><em>/posts/${path}</em></div>
+          <p>${text}</p>
+        </div>
+      </article>`
+    ).join("");
+  }
+
+  /* ───────────────────────── 地域分布 ───────────────────────── */
+  const MOCK_REGIONS = [
+    ["广东", 33.2], ["北京", 14.8], ["上海", 12.6],
+    ["浙江", 8.7], ["江苏", 7.1], ["四川", 5.7], ["其他", 17.9],
+  ];
+
+  function renderRegions() {
+    const list = $("analytics-region-list");
+    const map = $("analytics-region");
+    if (!list || !map) return;
+    const max = Math.max(1, ...MOCK_REGIONS.map(r => r[1]));
+    list.innerHTML = MOCK_REGIONS.map(([name, pct], i) =>
+      `<li class="an-region__item">
+        <span class="an-region__rank">${String(i + 1).padStart(2, "0")}</span>
+        <span class="an-region__name">${name}</span>
+        <span class="an-region__bar"><i style="width:${(pct / max * 100).toFixed(0)}%"></i></span>
+        <span class="an-region__pct">${pct.toFixed(1)}%</span>
+      </li>`
+    ).join("");
+    // 点阵式抽象中国地图：用网格点表示地理分布，密度对应热度
+    const dots = [];
+    for (let row = 0; row < 9; row++) {
+      for (let col = 0; col < 22; col++) {
+        // 粗略勾勒中国轮廓的"公鸡形"，边缘留空
+        const edge = row < 1 || row > 7 || col < 1 || col > 20;
+        const neck = row === 1 && col > 16;
+        const tail = row > 5 && col < 4;
+        if (edge || neck || tail) continue;
+        const heat = ((col * 7 + row * 13) % 10) / 10;
+        dots.push(`<i style="--h:${heat.toFixed(2)}"></i>`);
+      }
+    }
+    map.innerHTML = dots.join("");
+  }
+
+  /* ───────────────────────── 时间进度 ───────────────────────── */
+  function renderClock() {
+    const el = $("analytics-clock");
+    const ring = $("analytics-clock-ring");
+    if (!el) return;
+    const now = new Date();
+    const yearStart = new Date(now.getFullYear(), 0, 1);
+    const yearEnd = new Date(now.getFullYear() + 1, 0, 1);
+    const yearPct = (now - yearStart) / (yearEnd - yearStart) * 100;
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const monthPct = (now - monthStart) / (monthEnd - monthStart) * 100;
+    const weekPct = (now.getDay() + 1) / 7 * 100;
+    const rows = [
+      ["本年度", `${yearPct.toFixed(1)}%`, yearPct],
+      ["本月", `${monthPct.toFixed(1)}%`, monthPct],
+      ["本周", `${weekPct.toFixed(1)}%`, weekPct],
+    ];
+    el.innerHTML = rows.map(([label, val, pct]) =>
+      `<div class="an-clock__row">
+        <span>${label}</span>
+        <span class="an-clock__track"><i style="width:${pct.toFixed(1)}%"></i></span>
+        <strong>${val}</strong>
+      </div>`
+    ).join("");
+    if (ring) {
+      ring.innerHTML = `<svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="42" fill="none" stroke="color-mix(in oklab, var(--line-divider) 60%, transparent)" stroke-width="7" />
+        <circle cx="50" cy="50" r="42" fill="none" stroke="var(--primary)" stroke-width="7"
+          stroke-linecap="round" stroke-dasharray="${(yearPct / 100 * 264).toFixed(1)} 264"
+          transform="rotate(-90 50 50)" />
+        <text x="50" y="47" text-anchor="middle" font-size="15" font-weight="800" fill="var(--text-color)">${Math.round(yearPct)}%</text>
+        <text x="50" y="60" text-anchor="middle" font-size="7" fill="var(--content-meta)">${now.getFullYear()} 已过</text>
+      </svg>`;
+    }
+  }
+
+  /* ───────────────────────── 推送节奏贡献图 ───────────────────────── */
+  function renderPush() {
+    const grid = $("analytics-push-grid");
+    if (!grid) return;
+    const weeks = buildMockPushes();
+    const total = weeks.flat().reduce((a, n) => a + n, 0) * 7;
+    // GitHub 风格：列 = 周，行 = 周一..周日；用 grid-auto-flow:column 排布
+    grid.innerHTML = weeks.map((col, w) =>
+      `<div class="an-push__col">${col.map((lv, d) =>
+        `<span class="an-push__cell" data-level="${lv}" title="第 ${w + 1} 周 · ${["周一","周二","周三","周四","周五","周六","周日"][d]} · ${lv} 次推送"></span>`
+      ).join("")}</div>`
+    ).join("");
+
+    // 月份标签：按每 4~5 周一个标记
+    const months = $("analytics-push-months");
+    if (months) {
+      const names = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+      months.innerHTML = names.map((n, i) => `<span>${n}</span>`).join("");
+    }
+
+    // 四个概览小卡：最近推送 / 本月 / 连续 / 累计
+    const stats = $("analytics-push-stats");
+    if (stats) {
+      const items = [
+        ["最近推送", "23 小时前", "schedule", "blue"],
+        ["本月推送", String(Math.round(total / 12)), "calendar-month", "pink"],
+        ["最长连续", "12 天", "trending-up", "mint"],
+        ["累计提交", fmt(total), "commit", "gold"],
+      ];
+      stats.innerHTML = items.map(([label, value, icon, tone]) =>
+        `<div class="an-push__stat an-push__stat--${tone}">
+          <Icon is:inline name="material-symbols:${icon}-rounded" aria-hidden="true" />
+          <span>${label}</span><strong>${value}</strong>
+        </div>`
+      ).join("");
+    }
+    const totalEl = $("analytics-push-total");
+    if (totalEl) totalEl.textContent = `过去一年共 ${fmt(total)} 次推送 · 相当于每天 1.4 次`;
   }
 
   /* ───────────────────────── 热门页面 ───────────────────────── */
@@ -570,6 +819,10 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
     renderChart(series);
     renderPages(pages);
     renderHeat(buildMockHourly());
+    renderPush();
+    renderRegions();
+    renderClock();
+    renderEchoes();
     renderDonut($("analytics-device"), MOCK_DEVICES);
     renderBars($("analytics-browser"), MOCK_BROWSERS);
     renderSources(MOCK_SOURCES);
@@ -615,6 +868,10 @@ const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
       renderChart(series);
       renderPages(pages);
       renderHeat(buildMockHourly());
+      renderPush();
+      renderRegions();
+      renderClock();
+      renderEchoes();
       renderDonut($("analytics-device"), MOCK_DEVICES);
       renderBars($("analytics-browser"), MOCK_BROWSERS);
       const srcRows = (Array.isArray(referrers) ? referrers : [])

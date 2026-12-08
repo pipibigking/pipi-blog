@@ -3,24 +3,34 @@
 .analytics-page { display: flex; flex-direction: column; gap: 1.1rem; color: var(--text-color); }
 
   /* ================= Hero ================= */
-  .an-hero { position: relative; overflow: hidden; padding: 1.7rem 1.9rem 1.3rem; }
+  .an-hero { position: relative; overflow: hidden; padding: 2.1rem 2rem 1.6rem; min-height: 13.5rem; }
   /* Hero 氛围层：细网格 + 双色极光光晕 + 顶边高光。
      全部是合成层属性，不触发 layout，首屏开销可忽略。 */
+  /* 主视觉：樱花少女主题横幅（右人物 / 左留白）。
+     图片铺在 ::before，渐变遮罩保证左侧文字始终清晰。 */
   .an-hero::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background:
-      radial-gradient(ellipse 60% 80% at 88% 8%, color-mix(in oklab, var(--primary) 20%, transparent), transparent 70%),
-      radial-gradient(ellipse 45% 70% at 8% 92%, color-mix(in oklab, #f472b6 12%, transparent), transparent 72%),
-      linear-gradient(to right, color-mix(in oklab, var(--card-bg) 0%, transparent), color-mix(in oklab, var(--primary) 4%, transparent));
-  }
-  .an-hero::after {
-    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.5;
     background-image:
-      linear-gradient(to right, color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px);
+      linear-gradient(to right, color-mix(in oklab, var(--card-bg) 88%, transparent) 0%, color-mix(in oklab, var(--card-bg) 62%, transparent) 32%, transparent 72%),
+      url("/assets/images/analytics/analytics-hero.webp");
+    background-position: center, center right;
+    background-size: cover, cover;
+    background-repeat: no-repeat;
+  }
+  /* 细网格纹理：只压在左半边，给留白区一点技术感，不与人物抢戏 */
+  .an-hero::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.32;
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, var(--primary) 10%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in oklab, var(--primary) 10%, transparent) 1px, transparent 1px);
     background-size: 2.4rem 2.4rem;
-    -webkit-mask-image: linear-gradient(to left, #000, transparent 62%);
-    mask-image: linear-gradient(to left, #000, transparent 62%);
+    -webkit-mask-image: linear-gradient(to right, #000, transparent 58%);
+    mask-image: linear-gradient(to right, #000, transparent 58%);
+  }
+  html.dark .an-hero::before {
+    background-image:
+      linear-gradient(to right, color-mix(in oklab, #0d1420 90%, transparent) 0%, color-mix(in oklab, #0d1420 66%, transparent) 34%, transparent 76%),
+      url("/assets/images/analytics/analytics-hero.webp");
   }
   .an-hero__grid { position: relative; display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: space-between; align-items: flex-start; }
   .an-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.14em; color: var(--primary); }
@@ -50,6 +60,7 @@
   }
   .an-hero__stamp { display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; font-size: 0.66rem; letter-spacing: 0.1em; color: var(--content-meta); }
   .an-hero__stamp strong { font-size: 0.95rem; letter-spacing: 0; color: var(--primary); }
+  .an-hero__meta { position: relative; z-index: 2; }
   .an-refresh {
     display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.8rem;
     border: 1px solid var(--line-divider); border-radius: 0.6rem; background: transparent;
@@ -74,20 +85,58 @@
   .an-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem; }
   .an-stat {
     --accent: var(--primary);
-    position: relative; overflow: hidden;
+    position: relative; overflow: hidden; isolation: isolate;
     display: flex; flex-direction: column; gap: 0.22rem;
-    padding: 1.1rem 1.2rem; border-radius: 1.1rem;
-    border: 1px solid var(--line-divider);
-    background: color-mix(in oklab, var(--card-bg) 96%, transparent);
+    min-height: 8.2rem;
+    padding: 0.95rem 1.1rem; border-radius: 1.1rem;
+    border: 1px solid color-mix(in oklab, var(--accent) 16%, var(--line-divider));
+    background: color-mix(in oklab, var(--card-bg) 82%, transparent);
+    box-shadow: 0 0.6rem 1.45rem color-mix(in oklab, var(--accent) 9%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.5);
     transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms ease, border-color 240ms ease;
   }
-  .an-stat::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 3px; background: linear-gradient(90deg, var(--accent), color-mix(in oklab, var(--accent) 20%, transparent)); }
+  /* 插画层：主题角色图铺在右侧，左侧渐隐，让数字落在留白区 */
   .an-stat::after {
-    content: ""; position: absolute; right: -2.5rem; bottom: -2.5rem; width: 8rem; height: 8rem; border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in oklab, var(--accent) 20%, transparent), transparent 70%);
+    content: ""; position: absolute; inset: 0 0 0 12%; z-index: 0;
+    background-image: var(--stat-art, none);
+    background-position: 78% center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
+    opacity: 0.82;
+    mix-blend-mode: multiply;
+    filter: saturate(1.08) contrast(1.02);
     pointer-events: none;
+    transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
   }
-  .an-stat:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--accent) 40%, var(--line-divider)); box-shadow: 0 16px 34px -22px color-mix(in oklab, var(--accent) 60%, transparent); }
+  /* 左侧可读性遮罩：数字压在插画留白上，始终清晰 */
+  .an-stat::before {
+    content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(90deg,
+      color-mix(in oklab, var(--card-bg) 72%, transparent) 0%,
+      color-mix(in oklab, var(--card-bg) 42%, transparent) 38%,
+      transparent 76%);
+  }
+  .an-stat > * { position: relative; z-index: 2; }
+  .an-stat:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in oklab, var(--accent) 42%, var(--line-divider));
+    box-shadow: 0 1.1rem 2.2rem -0.9rem color-mix(in oklab, var(--accent) 42%, transparent);
+  }
+  .an-stat:hover::after { transform: scale(1.05); opacity: 0.9; }
+  html.dark .an-stat {
+    background: #111a25;
+    border-color: color-mix(in srgb, var(--accent) 22%, var(--line-divider));
+    box-shadow: 0 0.55rem 1.2rem rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+  html.dark .an-stat::before {
+    background: linear-gradient(90deg,
+      rgb(9 15 24 / 0.94) 0%, rgb(9 15 24 / 0.8) 34%, rgb(9 15 24 / 0.42) 64%, transparent 100%);
+  }
+  html.dark .an-stat::after {
+    opacity: 0.86; mix-blend-mode: normal;
+    filter: saturate(0.84) brightness(0.72) contrast(1.04);
+  }
   .an-stat--blue { --accent: #3b82f6; }
   .an-stat--mint { --accent: #10b981; }
   .an-stat--gold { --accent: #f59e0b; }
@@ -95,9 +144,9 @@
   .an-stat__topline { display: flex; align-items: center; justify-content: space-between; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; color: var(--accent); }
   .an-stat__topline svg { width: 1.15rem; height: 1.15rem; opacity: 0.85; }
   .an-stat strong {
-    margin-top: 0.35rem; font-size: 2.15rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums;
-    letter-spacing: -0.03em; color: var(--accent);
-    text-shadow: 0 4px 18px color-mix(in oklab, var(--accent) 22%, transparent);
+    margin-top: 0.5rem; font-size: 2.3rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em; color: var(--accent);
+    text-shadow: 0 4px 20px color-mix(in oklab, var(--accent) 26%, transparent), 0 1px 2px rgb(255 255 255 / 0.5);
   }
   .an-stat__name { font-size: 0.8rem; font-weight: 600; }
   .an-stat small { font-size: 0.66rem; color: var(--content-meta); }
@@ -155,20 +204,144 @@
 
   /* ================= 热力 ================= */
   .an-activity__art {
-    position: absolute; right: -1.2rem; bottom: -1.6rem; width: 11rem; height: auto;
-    opacity: 0.9; pointer-events: none;
-    filter: drop-shadow(0 12px 24px color-mix(in oklab, var(--primary) 30%, transparent));
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    position: absolute; right: -1.5rem; bottom: -2rem; width: 8.5rem; height: auto;
+    opacity: 0.42; pointer-events: none;
+    filter: drop-shadow(0 12px 24px color-mix(in oklab, var(--primary) 20%, transparent));
+    -webkit-mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
+    mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
   }
-  .an-activity:hover .an-activity__art { transform: translateY(-6px) rotate(-3deg) scale(1.04); }
-  .an-heat { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 0.22rem; }
-  .an-heat__cell {
-    aspect-ratio: 1 / 2.2; border-radius: 0.3rem;
-    background: color-mix(in oklab, var(--primary) calc(var(--heat) * 92%), color-mix(in oklab, var(--primary) 8%, transparent));
-    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  .an-activity:hover .an-activity__art { transform: translateY(-6px) rotate(-3deg) scale(1.04); opacity: 0.62; }
+  /* 7天×24小时二维热力网格：参考站的核心可视化之一 */
+  .an-heat2 { display: flex; flex-direction: column; gap: 0.24rem; position: relative; z-index: 1; }
+  .an-heat2__row { display: flex; align-items: center; gap: 0.5rem; }
+  .an-heat2__day { width: 2rem; flex: 0 0 2rem; font-size: 0.62rem; color: var(--content-meta); text-align: right; }
+  .an-heat2__cells { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 0.18rem; flex: 1; min-width: 0; }
+  .an-heat2__cell {
+    aspect-ratio: 1 / 1; min-height: 0.55rem; border-radius: 0.22rem;
+    background: color-mix(in oklab, var(--primary) calc(var(--heat) * 88%), color-mix(in oklab, var(--primary) 7%, transparent));
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease;
   }
-  .an-heat__cell:hover { transform: scaleY(1.25); }
-  .an-heat__axis { display: flex; justify-content: space-between; margin-top: 0.4rem; font-size: 0.64rem; color: var(--content-meta); }
+  .an-heat2__cell:hover {
+    transform: scale(1.35); z-index: 2;
+    box-shadow: 0 4px 12px color-mix(in oklab, var(--primary) 45%, transparent);
+  }
+  .an-heat2__foot {
+    display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;
+    font-size: 0.6rem; color: var(--content-meta);
+  }
+  .an-heat2__foot > span:not(.an-heat2__hours) { width: 2rem; flex: 0 0 2rem; text-align: right; }
+  .an-heat2__hours { flex: 1; display: flex; justify-content: space-between; white-space: pre; letter-spacing: 0; }
+
+  /* ================= 社区回声 ================= */
+  .an-echo { display: flex; flex-direction: column; gap: 0.55rem; }
+  .an-echo__item { display: flex; gap: 0.65rem; align-items: flex-start; }
+  .an-echo__avatar {
+    width: 1.9rem; height: 1.9rem; flex: 0 0 1.9rem; border-radius: 50%;
+    display: grid; place-items: center; font-size: 0.78rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, var(--c), color-mix(in oklab, var(--c) 55%, #fff));
+    box-shadow: 0 3px 10px color-mix(in oklab, var(--c) 30%, transparent);
+  }
+  .an-echo__body { flex: 1; min-width: 0; }
+  .an-echo__meta { display: flex; gap: 0.45rem; align-items: baseline; font-size: 0.66rem; flex-wrap: wrap; }
+  .an-echo__meta strong { font-size: 0.74rem; color: var(--text-color); }
+  .an-echo__meta span { color: var(--content-meta); }
+  .an-echo__meta em { font-style: normal; color: var(--primary); opacity: 0.75; font-size: 0.62rem; }
+  .an-echo__body p { margin: 0.25rem 0 0; font-size: 0.72rem; line-height: 1.55; color: var(--content-meta); }
+
+  /* ================= 地域分布 ================= */
+  .an-region {
+    display: grid; grid-template-columns: repeat(22, 1fr); gap: 0.16rem;
+    padding: 0.5rem 0.3rem 0.7rem; margin-bottom: 0.7rem;
+    border-bottom: 1px dashed var(--line-divider);
+  }
+  .an-region i {
+    aspect-ratio: 1; border-radius: 50%;
+    background: color-mix(in oklab, var(--primary) calc(12% + var(--h) * 60%), transparent);
+    opacity: calc(0.45 + var(--h) * 0.55);
+  }
+  .an-region__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+  .an-region__item { display: grid; grid-template-columns: 1.3rem 2.6rem minmax(0, 1fr) 2.8rem; align-items: center; gap: 0.4rem; font-size: 0.7rem; }
+  .an-region__rank { color: var(--primary); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .an-region__name { color: var(--text-color); }
+  .an-region__bar { height: 0.35rem; border-radius: 999px; background: color-mix(in oklab, var(--primary) 10%, transparent); overflow: hidden; }
+  .an-region__bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 55%, #ec4899)); }
+  .an-region__pct { text-align: right; color: var(--content-meta); font-variant-numeric: tabular-nums; }
+
+  /* ================= 时间进度 ================= */
+  .an-clock { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.7rem; }
+  .an-clock__row { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr) 3.2rem; align-items: center; gap: 0.5rem; font-size: 0.7rem; }
+  .an-clock__track { height: 0.4rem; border-radius: 999px; background: color-mix(in oklab, var(--primary) 10%, transparent); overflow: hidden; }
+  .an-clock__track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 60%, #ec4899), var(--primary)); }
+  .an-clock__row strong { text-align: right; font-variant-numeric: tabular-nums; color: var(--primary); font-weight: 700; }
+  .an-clock__ring { width: 100%; display: flex; justify-content: center; }
+  .an-clock__ring svg { width: 6.5rem; height: 6.5rem; }
+
+  /* ================= 推送节奏（GitHub 风格贡献图） ================= */
+  .an-push { position: relative; }
+  .an-push__stats {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem;
+    position: relative; z-index: 1; margin-bottom: 0.9rem;
+  }
+  .an-push__stat {
+    --tone: var(--primary);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem;
+    padding: 0.55rem 0.7rem; border-radius: 0.7rem;
+    background: color-mix(in oklab, var(--tone) 7%, transparent);
+    border: 1px solid color-mix(in oklab, var(--tone) 16%, transparent);
+  }
+  .an-push__stat svg { width: 1rem; height: 1rem; color: var(--tone); margin-bottom: 0.1rem; }
+  .an-push__stat span { font-size: 0.62rem; color: var(--content-meta); }
+  .an-push__stat strong { font-size: 0.95rem; font-weight: 750; color: var(--text-color); font-variant-numeric: tabular-nums; }
+  .an-push__stat--blue { --tone: #3b82f6; }
+  .an-push__stat--pink { --tone: #ec4899; }
+  .an-push__stat--mint { --tone: #10b981; }
+  .an-push__stat--gold { --tone: #f59e0b; }
+
+  .an-push__legend {
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; z-index: 1; margin-bottom: 0.45rem;
+    font-size: 0.64rem; color: var(--content-meta);
+  }
+  .an-push__scale { display: inline-flex; align-items: center; gap: 0.18rem; }
+  .an-push__scale i {
+    width: 0.58rem; height: 0.58rem; border-radius: 0.14rem;
+    background: color-mix(in oklab, var(--primary) 8%, transparent);
+  }
+  .an-push__scale i:nth-child(2) { background: color-mix(in oklab, var(--primary) 28%, transparent); }
+  .an-push__scale i:nth-child(3) { background: color-mix(in oklab, var(--primary) 52%, transparent); }
+  .an-push__scale i:nth-child(4) { background: color-mix(in oklab, var(--primary) 76%, transparent); }
+  .an-push__scale i:nth-child(5) { background: var(--primary); }
+  .an-push__scale em { font-style: normal; margin-left: 0.25rem; }
+
+  .an-push__grid {
+    display: flex; gap: 0.22rem; overflow-x: auto; padding-bottom: 0.2rem;
+    position: relative; z-index: 1;
+  }
+  .an-push__col { display: grid; grid-template-rows: repeat(7, 1fr); gap: 0.22rem; flex: 0 0 auto; }
+  .an-push__cell {
+    width: 0.62rem; height: 0.62rem; border-radius: 0.16rem;
+    background: color-mix(in oklab, var(--primary) 8%, transparent);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .an-push__cell[data-level="1"] { background: color-mix(in oklab, var(--primary) 28%, transparent); }
+  .an-push__cell[data-level="2"] { background: color-mix(in oklab, var(--primary) 52%, transparent); }
+  .an-push__cell[data-level="3"] { background: color-mix(in oklab, var(--primary) 76%, transparent); }
+  .an-push__cell[data-level="4"] { background: var(--primary); box-shadow: 0 0 6px color-mix(in oklab, var(--primary) 40%, transparent); }
+  .an-push__cell:hover { transform: scale(1.4); box-shadow: 0 2px 8px color-mix(in oklab, var(--primary) 55%, transparent); z-index: 2; }
+  .an-push__months {
+    display: flex; justify-content: space-between; margin-top: 0.4rem;
+    position: relative; z-index: 1;
+    font-size: 0.6rem; color: var(--content-meta);
+  }
+  .an-push__foot {
+    display: flex; align-items: center; gap: 0.35rem; margin-top: 0.7rem;
+    position: relative; z-index: 1;
+    padding-top: 0.7rem; border-top: 1px dashed var(--line-divider);
+    font-size: 0.68rem; color: var(--content-meta);
+  }
+  .an-push__foot svg { width: 0.95rem; height: 0.95rem; color: var(--primary); }
+  .an-badge--live { background: color-mix(in oklab, #ec4899 12%, transparent); color: #ec4899; }
 
   /* ================= 热门页面 ================= */
   .an-pages { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -202,12 +375,14 @@
 
   /* ================= 来源 ================= */
   .an-source__art {
-    position: absolute; right: -1.4rem; bottom: -1.8rem; width: 10rem; height: auto;
-    opacity: 0.88; pointer-events: none;
-    filter: drop-shadow(0 12px 24px color-mix(in oklab, #f59e0b 28%, transparent));
-    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    position: absolute; right: -1.6rem; bottom: -2rem; width: 8rem; height: auto;
+    opacity: 0.4; pointer-events: none;
+    filter: drop-shadow(0 12px 24px color-mix(in oklab, #f59e0b 20%, transparent));
+    -webkit-mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
+    mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
+    transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
   }
-  .an-panel:hover .an-source__art { transform: translateY(-6px) rotate(3deg) scale(1.04); }
+  .an-panel:hover .an-source__art { transform: translateY(-6px) rotate(3deg) scale(1.04); opacity: 0.6; }
   .an-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
   .an-source { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 2.8rem; align-items: center; gap: 0.6rem; font-size: 0.76rem; }
   .an-source__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

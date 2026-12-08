@@ -39,6 +39,9 @@ import "@/styles/main.css";
 // 若把样式留在 analytics.astro 的 <style> 里，切页到统计页时它不会随附，
 // 图表会变成 0 高度的空白块（表现为「首次打开不显示、刷新后才正常」）。
 import "@/styles/analytics.css";
+// about / resume / blog-changelog 的独有样式同样全局化：
+// Swup 切页不更新 head，页面级 <style> 无法随切页到达，会退化成无样式纯文本。
+import "@/styles/page-specific.css";
 import "@/styles/variables.styl";
 import "@/styles/markdown-extend.styl";
 import "@/styles/mouse.css";
@@ -1457,6 +1460,20 @@ function disableAnimation() {
     // 站内所有页面共用同一份 head（同一套 CSS / 字体 / 图标），真正需要跨页同步的
     // 只有 <title> 与 <html lang>。所以直接关掉 updateHead（见 astro.config.mjs），
     // 在这里用两次 O(1) 的属性写入代替它。
+    // 简历页的 module 脚本不随 Swup 重跑：带 #projects 从别页切来时，
+    // 用全局钩子补触发一次标签切换（延迟一帧，等 DOM 与 hash 都就位）。
+    const syncResumeHashTab = () => {
+      requestAnimationFrame(() => {
+        if (location.pathname.replace(/\/+$/, "") !== "/resume") return;
+        if (location.hash !== "#projects") return;
+        const tab = document.querySelector<HTMLElement>('[data-resume-tab="projects"]');
+        const pane = document.querySelector<HTMLElement>('[data-resume-pane="projects"]');
+        if (tab && pane && pane.hidden) tab.click();
+      });
+    };
+
+    // 页面独有样式已全部提取到全局 CSS（analytics.css / page-specific.css），
+    // 因此这里只需同步 title 与 lang，不必再碰 head 里的 style 节点。
     window.swup.hooks.on("content:replace", (visit: { to: { document?: Document } }) => {
       try {
         const nextDoc = visit?.to?.document;
@@ -1465,6 +1482,10 @@ function disableAnimation() {
         if (nextTitle && document.title !== nextTitle) document.title = nextTitle;
         const nextLang = nextDoc.documentElement?.getAttribute("lang");
         if (nextLang) document.documentElement.setAttribute("lang", nextLang);
+
+        // 从「关于我 → 项目经历」带 #projects 切到简历页时，简历页的 module
+        // 脚本不会随 Swup 重跑，标签面板停在初始状态。用全局钩子补一刀。
+        syncResumeHashTab();
       } catch {
         /* 同步失败不影响切页 */
       }
@@ -1680,6 +1701,7 @@ function disableAnimation() {
     window.swup.hooks.on("page:view", () => {
       syncPostListPageClass();
       syncCategoryBarVisibility(window.location.pathname);
+      syncResumeHashTab();
 
       // 更新网格列数和侧边栏组件可见性。
       // 关键：必须先完成 grid 类/侧栏类的变更，再恢复 #main-grid 的过渡，

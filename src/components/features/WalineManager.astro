@@ -1489,7 +1489,7 @@
 				// Base64 in the comment body, which can exceed the configured word limit even
 				// for very small screenshots.
 				const runtimeConfig = isLocalPreview ? { ...config, pageview: false } : config;
-				activeInstance = init({ ...runtimeConfig, imageUploader: false, el: root });
+				activeInstance = init({ ...runtimeConfig, imageUploader: false, el: root }) ?? undefined;
 				activeRoot = root;
 				avatarPreviewCleanup = setupAvatarPreview(root);
 				pickerPositionCleanup = setupPickerPositioning(root);
