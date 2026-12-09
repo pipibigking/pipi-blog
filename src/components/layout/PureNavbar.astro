@@ -225,6 +225,28 @@ const avatarUrl =
 				<Icon is:inline name="material-symbols:close-rounded" class="pure-menu-icon-close" />
 			</button>
 		</div>
+
+		<!-- 背景音乐面板：简洁主题隐藏了侧栏播放器，切歌能力收进这里。
+		     与 Aemeath 的浮层面板同一套交互：点图标开合、点外部/ESC 关闭。 -->
+		<div class="pure-music-panel" id="pure-music-panel" role="dialog" aria-label="背景音乐" hidden>
+			<div class="pure-music-panel__now">
+				<span class="pure-music-panel__eq" aria-hidden="true"><i></i><i></i><i></i></span>
+				<span class="pure-music-panel__name" id="pure-music-name">未开始播放</span>
+			</div>
+			<div class="pure-music-panel__controls">
+				<button type="button" class="pure-music-panel__btn" id="pure-music-prev" aria-label="上一首" title="上一首">
+					<Icon is:inline name="material-symbols:skip-previous-rounded" />
+				</button>
+				<button type="button" class="pure-music-panel__btn pure-music-panel__btn--main" id="pure-music-toggle" aria-label="播放" title="播放">
+					<Icon is:inline name="material-symbols:play-arrow-rounded" class="pure-music-panel__icon-play" />
+					<Icon is:inline name="material-symbols:pause-rounded" class="pure-music-panel__icon-pause" />
+				</button>
+				<button type="button" class="pure-music-panel__btn" id="pure-music-next" aria-label="下一首" title="下一首">
+					<Icon is:inline name="material-symbols:skip-next-rounded" />
+				</button>
+			</div>
+			<ol class="pure-music-panel__list" id="pure-music-list"></ol>
+		</div>
 	</div>
 
 	<div class="pure-drawer" id="pure-drawer">
@@ -305,41 +327,129 @@ const avatarUrl =
 		}
 
 		// ------------------------------------------------------------------
-		// BGM 开关：简洁模式隐藏了侧栏音乐面板，这里直接接管全局 MusicManager，
-		// 让简洁模式下也能一键关闭/开启背景音乐。
+		// BGM：简洁模式隐藏了侧栏音乐面板，这里接管全局 MusicManager。
+		// 图标只负责开合面板（面板里有播放/暂停、上一首/下一首与整张歌单），
+		// 这样「简洁主题下只能开关、不能切歌」的问题一并解决。
 		// ------------------------------------------------------------------
 		const musicBtn = root.querySelector("#pure-music-switch");
+		const musicPanel = root.querySelector("#pure-music-panel");
+		const musicListEl = root.querySelector("#pure-music-list");
+		const musicNameEl = root.querySelector("#pure-music-name");
+		const musicToggleBtn = root.querySelector("#pure-music-toggle");
+
+		const getMusic = () => {
+			try {
+				return window.__fireflyMusic || null;
+			} catch (_) {
+				return null;
+			}
+		};
+
+		const syncMusicState = (playing) => {
+			if (!musicBtn) return;
+			const on = !!playing;
+			musicBtn.dataset.playing = on ? "true" : "false";
+			musicBtn.setAttribute("aria-pressed", String(on));
+			const label = on ? "背景音乐播放中" : "开启背景音乐";
+			musicBtn.setAttribute("aria-label", label);
+			musicBtn.title = label;
+			if (musicToggleBtn) {
+				musicToggleBtn.dataset.playing = on ? "true" : "false";
+				musicToggleBtn.setAttribute("aria-label", on ? "暂停" : "播放");
+				musicToggleBtn.title = on ? "暂停" : "播放";
+			}
+		};
+
+		const renderMusicList = (state) => {
+			if (!state) return;
+			const list = state.playlist || [];
+			if (musicNameEl) {
+				const current = state.track || list[state.currentIndex];
+				musicNameEl.textContent = current
+					? current.name || current.title || `第 ${state.currentIndex + 1} 首`
+					: "暂无曲目";
+				musicNameEl.title = musicNameEl.textContent;
+			}
+			if (!musicListEl) return;
+			musicListEl.innerHTML = list
+				.map((track, index) => {
+					const name = track.name || track.title || `第 ${index + 1} 首`;
+					const active = index === state.currentIndex;
+					return `<li><button type="button" class="pure-music-panel__item${active ? " is-active" : ""}" data-track="${index}">
+						<span class="pure-music-panel__index">${String(index + 1).padStart(2, "0")}</span>
+						<span class="pure-music-panel__track">${name}</span>
+						${active && state.isPlaying ? '<span class="pure-music-panel__wave" aria-hidden="true"><i></i><i></i><i></i></span>' : ""}
+					</button></li>`;
+				})
+				.join("");
+		};
+
+		const refreshMusic = () => {
+			const api = getMusic();
+			if (!api?.getState) return;
+			const state = api.getState();
+			syncMusicState(state.isPlaying);
+			renderMusicList(state);
+		};
+
+		const setMusicPanelOpen = (open) => {
+			if (!musicPanel || !musicBtn) return;
+			musicPanel.hidden = !open;
+			musicBtn.setAttribute("aria-expanded", String(open));
+			if (open) refreshMusic();
+		};
+
+		const readMusicState = () => {
+			const state = getMusic()?.getState?.();
+			if (state) syncMusicState(state.isPlaying);
+		};
+
 		if (musicBtn) {
-			const syncMusicState = (playing) => {
-				const on = !!playing;
-				musicBtn.dataset.playing = on ? "true" : "false";
-				musicBtn.setAttribute("aria-pressed", String(on));
-				const label = on ? "关闭背景音乐" : "开启背景音乐";
-				musicBtn.setAttribute("aria-label", label);
-				musicBtn.title = label;
-			};
-			const readMusicState = () => {
-				try {
-					const state = window.__fireflyMusic?.getState?.();
-					if (state) syncMusicState(state.isPlaying);
-				} catch (_) {
-					/* 音乐管理器尚未就绪时保持默认关闭态 */
-				}
-			};
-			readMusicState();
-			window.addEventListener("load", readMusicState, { once: true });
-			window.addEventListener("fm:play-state", (event) => {
-				syncMusicState(event?.detail?.isPlaying);
-			});
-			musicBtn.onclick = () => {
-				const api = window.__fireflyMusic;
-				if (!api) return;
-				api.togglePlay();
-				// 暂停是同步 emit，播放要等 audio.play() resolve；事件会再做一次最终同步
-				const state = api.getState?.();
-				if (state) syncMusicState(state.isPlaying);
+			musicBtn.setAttribute("aria-haspopup", "dialog");
+			musicBtn.setAttribute("aria-expanded", "false");
+			musicBtn.onclick = (event) => {
+				event.stopPropagation();
+				setMusicPanelOpen(musicPanel?.hidden ?? false);
 			};
 		}
+
+		if (musicToggleBtn) {
+			musicToggleBtn.onclick = () => {
+				const api = getMusic();
+				if (!api) return;
+				api.togglePlay();
+				window.setTimeout(refreshMusic, 120);
+			};
+		}
+
+		root.querySelector("#pure-music-prev")?.addEventListener("click", () => {
+			getMusic()?.playPrev?.();
+			window.setTimeout(refreshMusic, 200);
+		});
+		root.querySelector("#pure-music-next")?.addEventListener("click", () => {
+			getMusic()?.playNext?.();
+			window.setTimeout(refreshMusic, 200);
+		});
+
+		musicListEl?.addEventListener("click", (event) => {
+			const btn = event.target instanceof Element ? event.target.closest("[data-track]") : null;
+			if (!btn) return;
+			const index = Number(btn.getAttribute("data-track"));
+			const api = getMusic();
+			if (!api || Number.isNaN(index)) return;
+			api.playTrackByIndex(index, true);
+			window.setTimeout(refreshMusic, 260);
+		});
+
+		readMusicState();
+		window.addEventListener("load", readMusicState, { once: true });
+		window.addEventListener("fm:play-state", (event) => {
+			syncMusicState(event?.detail?.isPlaying);
+			if (musicPanel && !musicPanel.hidden) refreshMusic();
+		});
+		window.addEventListener("fm:track", () => {
+			if (musicPanel && !musicPanel.hidden) refreshMusic();
+		});
 
 		// ------------------------------------------------------------------
 		// 下拉菜单手风琴：同一层级一次只展开一个；点击普通导航项或导航外部
@@ -372,17 +482,22 @@ const avatarUrl =
 
 		// 点击面板外部 / ESC 关闭，且不打断面板内的 details 交互
 		document.addEventListener("click", (event) => {
-			if (root.dataset.drawer !== "open") return;
 			const target = event.target;
 			if (!(target instanceof Node)) return;
+			if (musicPanel && !musicPanel.hidden) {
+				if (!musicPanel.contains(target) && !musicBtn?.contains(target)) {
+					setMusicPanelOpen(false);
+				}
+			}
+			if (root.dataset.drawer !== "open") return;
 			if (bar?.contains(target) || drawer?.contains(target)) return;
 			setOpen(false);
 		});
 
 		document.addEventListener("keydown", (event) => {
-			if (event.key === "Escape" && root.dataset.drawer === "open") {
-				setOpen(false);
-			}
+			if (event.key !== "Escape") return;
+			if (musicPanel && !musicPanel.hidden) setMusicPanelOpen(false);
+			if (root.dataset.drawer === "open") setOpen(false);
 		});
 
 		// 桌面端展开菜单时关闭移动抽屉，避免视口变化后残留

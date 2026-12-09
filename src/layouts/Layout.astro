@@ -42,6 +42,10 @@ import "@/styles/analytics.css";
 // about / resume / blog-changelog 的独有样式同样全局化：
 // Swup 切页不更新 head，页面级 <style> 无法随切页到达，会退化成无样式纯文本。
 import "@/styles/page-specific.css";
+// 工具 / 追番 / 404 / 打赏的页面级样式同样必须全局化（原因同上）。
+import "@/styles/page-extra.css";
+// 相册工作台的样式（仅 dev 会出现界面，样式常驻不影响线上）
+import "@/styles/gallery-studio.css";
 import "@/styles/variables.styl";
 import "@/styles/markdown-extend.styl";
 import "@/styles/mouse.css";
@@ -1103,8 +1107,22 @@ function disableAnimation() {
     );
   };
 
+  // 只有「分页列表的第 N 页」才需要落位到主内容区顶端；其余页面（关于、工具、
+  // 相册、日志、留言、统计…）一律回到视口顶部。
+  // 旧逻辑是「不是首页/文章页就滚到主内容区」，而这些页面的主内容区本来就在
+  // 导航栏下方 24px 处，于是每次进页面都会被莫名下滚 24px：卡片顶边被切掉一截、
+  // 导航栏也误判成「已滚动」而换了一副面孔——就是「这部分总是空出来」的来源。
+  const isPagedListPath = (pathname: string) => {
+    const normalizedPathname = pathname.replace(/\/+$/, "") || "/";
+    const basePath = url("/").replace(/\/+$/, "");
+    const relativePath = basePath && normalizedPathname.startsWith(basePath)
+      ? normalizedPathname.slice(basePath.length) || "/"
+      : normalizedPathname;
+    return /^\/\d+$/.test(relativePath);
+  };
+
   const scrollToPage = (pathname: string, behavior: ScrollBehavior = "auto") => {
-    if (isPageZeroPath(pathname)) {
+    if (isPageZeroPath(pathname) || !isPagedListPath(pathname)) {
       window.scrollTo({ top: 0, left: 0, behavior });
       return;
     }
@@ -2574,7 +2592,9 @@ function disableAnimation() {
 			main.classList.toggle("mobile-main-no-banner", !home);
 
 			if (!home) {
-				main.style.setProperty("top", "5.5rem", "important");
+				// 简洁阅读主题下导航是 fixed 的独立组件，#main-grid 已自带 5.75rem 顶部内边距，
+				// 外壳再叠 5.5rem 会凭空多出 88px 空白，所以这里归零。
+				main.style.setProperty("top", pure ? "0" : "5.5rem", "important");
 				main.style.removeProperty("position");
 				main.style.removeProperty("z-index");
 				main.style.setProperty("margin-top", "0", "important");
@@ -2591,7 +2611,8 @@ function disableAnimation() {
 				main.style.removeProperty("z-index");
 				main.style.setProperty(
 					"top",
-					mode === "banner" ? "calc(var(--banner-height) - 3.5rem)" : "5.5rem",
+					// 简洁阅读主题没有横幅，主网格自带 5.75rem 顶部内边距，外壳再偏移就会多出大段空白
+					pure ? "0" : mode === "banner" ? "calc(var(--banner-height) - 3.5rem)" : "5.5rem",
 					"important",
 				);
 			}

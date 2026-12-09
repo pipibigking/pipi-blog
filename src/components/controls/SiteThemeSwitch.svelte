@@ -15,7 +15,9 @@ import {
 let current: SiteTheme = $state("aemeath");
 let open = $state(false);
 
-let rootEl: HTMLDivElement | null = null;
+// 必须用 $state：bind:this 会在挂载后写入该变量，Svelte 5 要求可写绑定的
+// 变量是响应式的，否则 dev 下报 non_reactive_update 警告。
+let rootEl = $state<HTMLDivElement | null>(null);
 
 function togglePanel() {
 	open = !open;

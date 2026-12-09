@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = "Continue"
 $temp          = [System.IO.Path]::GetTempPath()
 $localRepo     = "d:\GitHub开源\个人展示\二次元化个人博客开发"
-$buildDir      = Join-Path $temp "pipi-blog-build"
+$buildDir      = Join-Path $temp ("pipi-blog-build-" + [guid]::NewGuid().ToString("N"))
 $ffmpeg        = "D:\aamyWeb\myblog\tools\node_modules\ffmpeg-static\ffmpeg.exe"
 $siteId        = "37lizvnkarogphg61vo"
 $siteDomain    = "pipihome.traesite.cn"

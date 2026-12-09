@@ -96,16 +96,23 @@
   }
   /* 插画层：主题角色图铺在右侧，左侧渐隐，让数字落在留白区 */
   .an-stat::after {
-    content: ""; position: absolute; inset: 0 0 0 12%; z-index: 0;
+    content: ""; position: absolute; inset: 0 0 0 44%; z-index: 0;
     background-image: var(--stat-art, none);
-    background-position: 78% center;
+    background-position: center;
     background-size: cover;
     background-repeat: no-repeat;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
-    mask-image: linear-gradient(90deg, transparent 0%, #000 16%, #000 100%);
-    opacity: 0.82;
-    mix-blend-mode: multiply;
-    filter: saturate(1.08) contrast(1.02);
+    /* 配图来自相册照片（不是透明插画）：从左侧渐隐进卡片，
+     * 右边缘再补一层向内收的遮罩，避免照片生硬地贴到圆角上。 */
+    -webkit-mask-image:
+        linear-gradient(90deg, transparent 0%, #000 52%),
+        linear-gradient(270deg, transparent 0%, #000 12%);
+    mask-image:
+        linear-gradient(90deg, transparent 0%, #000 52%),
+        linear-gradient(270deg, transparent 0%, #000 12%);
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+    opacity: 0.94;
+    filter: saturate(1.04) contrast(1.02);
     pointer-events: none;
     transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
   }
@@ -113,9 +120,10 @@
   .an-stat::before {
     content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: linear-gradient(90deg,
-      color-mix(in oklab, var(--card-bg) 72%, transparent) 0%,
-      color-mix(in oklab, var(--card-bg) 42%, transparent) 38%,
-      transparent 76%);
+      color-mix(in oklab, var(--card-bg) 92%, transparent) 0%,
+      color-mix(in oklab, var(--card-bg) 74%, transparent) 30%,
+      color-mix(in oklab, var(--card-bg) 34%, transparent) 62%,
+      transparent 94%);
   }
   .an-stat > * { position: relative; z-index: 2; }
   .an-stat:hover {
@@ -134,8 +142,8 @@
       rgb(9 15 24 / 0.94) 0%, rgb(9 15 24 / 0.8) 34%, rgb(9 15 24 / 0.42) 64%, transparent 100%);
   }
   html.dark .an-stat::after {
-    opacity: 0.86; mix-blend-mode: normal;
-    filter: saturate(0.84) brightness(0.72) contrast(1.04);
+    opacity: 0.8;
+    filter: saturate(0.86) brightness(0.68) contrast(1.04);
   }
   .an-stat--blue { --accent: #3b82f6; }
   .an-stat--mint { --accent: #10b981; }
@@ -203,15 +211,19 @@
   .an-chart__hint { margin-left: auto; }
 
   /* ================= 热力 ================= */
+  /* 精灵立绘已经是透明抠图，只做「底部融进卡片」的渐隐，不做整体压暗 */
   .an-activity__art {
-    position: absolute; right: -1.5rem; bottom: -2rem; width: 8.5rem; height: auto;
-    opacity: 0.42; pointer-events: none;
-    filter: drop-shadow(0 12px 24px color-mix(in oklab, var(--primary) 20%, transparent));
-    -webkit-mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
-    mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
+    position: absolute; right: 0.2rem; bottom: 0.25rem; width: 3.8rem; height: auto;
+    opacity: 0.95; pointer-events: none;
+    filter: drop-shadow(0 8px 16px color-mix(in oklab, var(--primary) 24%, transparent));
+    -webkit-mask-image: radial-gradient(ellipse at 55% 55%, #000 44%, transparent 86%);
+    mask-image: radial-gradient(ellipse at 55% 55%, #000 44%, transparent 86%);
     transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
   }
-  .an-activity:hover .an-activity__art { transform: translateY(-6px) rotate(-3deg) scale(1.04); opacity: 0.62; }
+  .an-activity:hover .an-activity__art { transform: translateY(-6px) rotate(-3deg) scale(1.04); opacity: 1; }
+  /* 给右下角立绘让出一条通道，热力格不再被压住 */
+  .an-activity .an-heat2 { padding-right: 3.6rem; }
+  .an-activity .an-heat2__foot { padding-right: 3rem; }
   /* 7天×24小时二维热力网格：参考站的核心可视化之一 */
   .an-heat2 { display: flex; flex-direction: column; gap: 0.24rem; position: relative; z-index: 1; }
   .an-heat2__row { display: flex; align-items: center; gap: 0.5rem; }
@@ -231,7 +243,8 @@
     font-size: 0.6rem; color: var(--content-meta);
   }
   .an-heat2__foot > span:not(.an-heat2__hours) { width: 2rem; flex: 0 0 2rem; text-align: right; }
-  .an-heat2__hours { flex: 1; display: flex; justify-content: space-between; white-space: pre; letter-spacing: 0; }
+  .an-heat2__hours { flex: 1; min-width: 0; display: flex; justify-content: space-between; gap: 0.3rem; letter-spacing: 0; }
+  .an-heat2__hours i { flex: 0 0 auto; font-style: normal; font-variant-numeric: tabular-nums; }
 
   /* ================= 社区回声 ================= */
   .an-echo { display: flex; flex-direction: column; gap: 0.55rem; }
@@ -318,6 +331,14 @@
     display: flex; gap: 0.22rem; overflow-x: auto; padding-bottom: 0.2rem;
     position: relative; z-index: 1;
   }
+  /* 贡献图是横向滚动条带，默认滚动条太抢眼，改成细淡的一缕 */
+  .an-push__grid { scrollbar-width: thin; scrollbar-color: color-mix(in oklab, var(--primary) 30%, transparent) transparent; }
+  .an-push__grid::-webkit-scrollbar { height: 4px; }
+  .an-push__grid::-webkit-scrollbar-track { background: transparent; }
+  .an-push__grid::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--primary) 26%, transparent);
+    border-radius: 999px;
+  }
   .an-push__col { display: grid; grid-template-rows: repeat(7, 1fr); gap: 0.22rem; flex: 0 0 auto; }
   .an-push__cell {
     width: 0.62rem; height: 0.62rem; border-radius: 0.16rem;
@@ -374,15 +395,18 @@
   .an-bar__val { text-align: right; font-variant-numeric: tabular-nums; color: var(--content-meta); }
 
   /* ================= 来源 ================= */
-  .an-source__art {
-    position: absolute; right: -1.6rem; bottom: -2rem; width: 8rem; height: auto;
-    opacity: 0.4; pointer-events: none;
-    filter: drop-shadow(0 12px 24px color-mix(in oklab, #f59e0b 20%, transparent));
-    -webkit-mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
-    mask-image: radial-gradient(ellipse at 70% 70%, #000 30%, transparent 78%);
+  .an-push__art {
+    position: absolute; right: 0.2rem; bottom: 0.25rem; width: 3.8rem; height: auto;
+    opacity: 0.95; pointer-events: none;
+    filter: drop-shadow(0 8px 16px color-mix(in oklab, #f59e0b 24%, transparent));
+    -webkit-mask-image: radial-gradient(ellipse at 55% 55%, #000 44%, transparent 86%);
+    mask-image: radial-gradient(ellipse at 55% 55%, #000 44%, transparent 86%);
     transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 300ms ease;
   }
-  .an-panel:hover .an-source__art { transform: translateY(-6px) rotate(3deg) scale(1.04); opacity: 0.6; }
+  .an-push:hover .an-push__art { transform: translateY(-6px) rotate(3deg) scale(1.04); opacity: 1; }
+  /* 推送节奏卡：贡献图 + 月份轴在右侧让出一条通道 */
+  .an-push .an-push__grid,
+  .an-push .an-push__months { max-width: calc(100% - 3.8rem); }
   .an-sources { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
   .an-source { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 2.8rem; align-items: center; gap: 0.6rem; font-size: 0.76rem; }
   .an-source__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -436,7 +460,11 @@
     .an-panel__head h2 { font-size: 1rem; }
     .an-pages__item { grid-template-columns: 1.5rem minmax(0, 1fr) 3.2rem; }
     .an-pages__bar { display: none; }
-    .an-activity__art, .an-source__art { width: 6rem; opacity: 0.4; }
+    .an-activity__art, .an-push__art { width: 3rem; opacity: 0.9; }
+    .an-activity .an-heat2 { padding-right: 2.4rem; }
+    .an-activity .an-heat2__foot { padding-right: 2.2rem; }
+    .an-push .an-push__grid,
+    .an-push .an-push__months { max-width: calc(100% - 2.6rem); }
     .an-donut { flex-direction: column; align-items: flex-start; }
     .an-donut__legend { width: 100%; }
     .an-chart svg { height: 200px; }
@@ -444,5 +472,5 @@
 
   @media (prefers-reduced-motion: reduce) {
     .an-kicker__signal { animation: none; }
-    .an-stat, .an-activity__art, .an-source__art, .an-heat__cell { transition: none; }
+    .an-stat, .an-activity__art, .an-push__art, .an-heat__cell { transition: none; }
   }

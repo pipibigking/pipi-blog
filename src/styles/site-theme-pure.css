@@ -185,6 +185,7 @@ html[data-site-theme="pure"] #top-row {
 html[data-site-theme="pure"] .absolute.w-full.z-30:has(#main-grid) {
 	top: 0 !important;
 	margin-top: 0 !important;
+	min-height: 100dvh !important;
 	pointer-events: auto;
 	visibility: visible !important;
 }
@@ -927,10 +928,21 @@ html[data-site-theme="pure"] #post-container .post-hero {
 	margin-bottom: 1.5rem;
 }
 
+/*
+ * 阅读栏宽度统一。
+ * 封面和摘要原本各自限宽 65ch，正文却铺满整个栏宽：在没有目录的窄屏上，
+ * 右侧就会空出一大块，看起来像排版出错。这里把整篇文章收成同一把尺子并居中，
+ * 封面 / 摘要 / 正文从此共用一条左边线和一条右边线。
+ */
+html[data-site-theme="pure"] body:has(#post-container) #post-container {
+	max-width: calc(65ch + 2rem);
+	margin-inline: auto;
+}
+
 html[data-site-theme="pure"] #post-container .post-hero-media {
 	order: 1;
 	width: 100% !important;
-	max-width: 65ch !important;
+	max-width: 100% !important;
 	margin: 0 0 1.6rem !important;
 }
 
@@ -1080,7 +1092,7 @@ html[data-site-theme="pure"] #post-container .post-hero-title::after {
 html[data-site-theme="pure"] #post-container .post-hero-description {
 	order: 4;
 	display: block !important;
-	max-width: 65ch;
+	max-width: 100%;
 	margin: 0.75rem 0 0 !important;
 	color: var(--pure-secondary) !important;
 	font-size: 0.9rem !important;

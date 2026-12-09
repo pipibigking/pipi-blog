@@ -618,8 +618,12 @@ body:has(#wallpaper-wrapper) #navbar.firefly-navbar.navbar-sticky-shadow > .fire
 }
 
 #navbar.firefly-navbar .menu-btn span {
+    /* 关键：flex 子项默认会被压扁（按钮内边距吃掉高度时高度会塌成 0），
+       所以三条线的尺寸必须声明为不可收缩。 */
+    flex: 0 0 2.5px;
     width: 24px;
     height: 2.5px;
+    min-height: 2.5px;
     background: var(--nav-fg-1);
     border-radius: 3px;
     transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -1063,11 +1067,11 @@ body:has(#wallpaper-wrapper) #navbar.firefly-navbar.navbar-sticky-shadow > .fire
         gap: 0.18rem;
     }
 
-    /* 手机端只保留高频操作：搜索 / 显示设置 / 明暗 / 菜单。
-     * 音乐、视频面板入口收进菜单面板，字体与打赏在显示设置/菜单里也都有入口。
-     * 旧版把 7 个图标硬塞进一行，每个只剩 34px，误触率极高。 */
+    /* 手机端保留：搜索 / 背景视频开关 / 显示设置 / 明暗 / 菜单。
+     * 音乐面板入口、字体与打赏收进菜单面板（显示设置/菜单里都有入口）。
+     * 视频按钮保留在导航上：手机端看背景视频是高频操作，藏进菜单后
+     * 用户根本找不到「播放视频」。 */
     #navbar.firefly-navbar #music-player-switch,
-    #navbar.firefly-navbar #bg-player-toggle,
     #navbar.firefly-navbar #font-switch,
     #navbar.firefly-navbar a[href="/sponsor/"] {
         display: none !important;
@@ -1075,8 +1079,8 @@ body:has(#wallpaper-wrapper) #navbar.firefly-navbar.navbar-sticky-shadow > .fire
 
     #navbar.firefly-navbar .nav-actions > button,
     #navbar.firefly-navbar .nav-actions > a {
-        width: 38px;
-        height: 38px;
+        width: 36px;
+        height: 36px;
     }
 
     #navbar.firefly-navbar .menu-btn {
@@ -1124,7 +1128,7 @@ body:has(#wallpaper-wrapper) #navbar.firefly-navbar.navbar-sticky-shadow > .fire
    ========================================================================== */
 
 #navbar.firefly-navbar {
-    --nav-pill-surface: color-mix(in oklab, var(--card-bg) 56%, transparent);
+    --nav-pill-surface: color-mix(in oklab, var(--card-bg) 76%, transparent);
     --nav-pill-hairline: color-mix(in oklab, var(--card-bg) 58%, transparent);
     --nav-pill-chip: color-mix(in oklab, var(--card-bg) 40%, transparent);
 }
@@ -1154,19 +1158,45 @@ body.wallpaper-transparent #navbar.firefly-navbar > .firefly-nav-shell {
         inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
 }
 
-/* 滚动后：胶囊更实、投影加深，形状保持不变 */
+/* 胶囊只有一种形态：不随滚动、也不随页面变化。
+ * 之前滚动超过 8px 就会切换底色（56%→84%）、描边、投影与内边距，
+ * 而某些页面在加载时会被垫出 24px 的滚动量，于是「换个页面导航栏就变了个样」。
+ * 现在把滚动态做空（只保留一个恒定的实底 + 固定内边距），
+ * 视觉上永远一致，滚动与否都读得清。 */
 #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
 #navbar.firefly-navbar.navbar-sticky-shadow > .firefly-nav-shell,
 #wallpaper-wrapper~* #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
 body:has(#wallpaper-wrapper) #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
 body:has(#wallpaper-wrapper) #navbar.firefly-navbar.navbar-sticky-shadow > .firefly-nav-shell,
 body.wallpaper-transparent #navbar.firefly-navbar.scrolled > .firefly-nav-shell {
-    background: color-mix(in oklab, var(--card-bg) 84%, transparent) !important;
-    border-color: color-mix(in oklab, var(--card-bg) 72%, transparent) !important;
-    box-shadow: 0 16px 42px rgb(15 23 42 / 0.16) !important;
-    backdrop-filter: blur(24px) saturate(1.4) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(1.4) !important;
-    padding: 0.3rem 0.5rem !important;
+    background:
+        linear-gradient(
+            to bottom,
+            color-mix(in oklab, white 10%, transparent) 0%,
+            transparent 42%
+        ),
+        var(--nav-pill-surface) !important;
+    border-color: var(--nav-pill-hairline) !important;
+    box-shadow:
+        0 12px 32px rgb(15 23 42 / 0.12),
+        inset 0 1px 0 rgb(255 255 255 / 0.32) !important;
+    backdrop-filter: blur(20px) saturate(1.35) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(1.35) !important;
+    padding: 0.35rem 0.5rem !important;
+}
+
+:root.dark #navbar.firefly-navbar.scrolled > .firefly-nav-shell,
+:root.dark #navbar.firefly-navbar.navbar-sticky-shadow > .firefly-nav-shell {
+    background:
+        linear-gradient(
+            to bottom,
+            color-mix(in oklab, white 5%, transparent) 0%,
+            transparent 42%
+        ),
+        var(--nav-pill-surface) !important;
+    box-shadow:
+        0 12px 34px rgb(0 0 0 / 0.45),
+        inset 0 1px 0 rgb(255 255 255 / 0.06) !important;
 }
 
 #navbar.firefly-navbar .nav-container {
@@ -1627,6 +1657,19 @@ body:has(#nav-menu-panel.active) #canvas_sakura {
 
     #navbar.firefly-navbar .nav-actions {
         gap: 0.12rem !important;
+    }
+
+    /* 收窄后按钮只有 ~32px，10px 内边距会把汉堡三条线挤到 0 高度 */
+    #navbar.firefly-navbar #nav-menu-switch {
+        padding: 6px !important;
+        gap: 4px !important;
+    }
+
+    #navbar.firefly-navbar #nav-menu-switch span {
+        flex: 0 0 2px !important;
+        width: 18px !important;
+        height: 2px !important;
+        min-height: 2px !important;
     }
 
     #navbar.firefly-navbar .nav-brand {

@@ -11,15 +11,17 @@ const historicalVisitors = umami.historicalStats?.visitors ?? 0;
 const historicalPageviews = umami.historicalStats?.pageviews ?? 0;
 const hasPublicStats = Boolean(umami.websiteId && shareId && shareApiBase);
 
-const activityArt = url("/assets/images/analytics/visitor-activity-character.webp");
-const pushArt = url("/assets/images/analytics/push-rhythm-character.webp");
-// 四张概览卡的主题插画：樱花少女 + 数据可视化，插画铺在卡片右侧，
-// 左侧留白放数字。插画本身带透明渐变，不需要额外抠图。
+// 卡片角落的精灵立绘：从洛克王国素材里抠掉白底、裁掉空白边后放在这里，
+// 比原来的整张 AI 插画轻得多（单张 30~90KB），也不会糊住数据。
+const activityArt = url("/assets/images/creatures/zhiyutu.webp");
+const pushArt = url("/assets/images/creatures/rongxianzi.webp");
+// 四张概览卡的配图直接取自相册里还没用到的素材：
+// 右上角铺一张、左侧渐隐，数字仍然落在留白上。
 const summaryArt = {
-  visitors: url("/assets/images/analytics/summary/summary-visitors.webp"),
-  pageviews: url("/assets/images/analytics/summary/summary-pageviews.webp"),
-  todayVisitors: url("/assets/images/analytics/summary/summary-today-visitors.webp"),
-  todayPageviews: url("/assets/images/analytics/summary/summary-today-pageviews.webp"),
+  visitors: url("/gallery/attack-on-titan/01-sea.webp"),
+  pageviews: url("/gallery/under-one-person/01-overlook.webp"),
+  todayVisitors: url("/gallery/jujutsu-kaisen/03-wheat.webp"),
+  todayPageviews: url("/gallery/luoke-kingdom/13-moon-girl.webp"),
 };
 ---
 
@@ -151,7 +153,7 @@ const summaryArt = {
 
         <!-- ================= 推送节奏：GitHub 风格贡献图 ================= -->
         <section class="an-panel an-push card-base" aria-labelledby="analytics-push-title">
-          <img class="an-source__art" src={pushArt} alt="" aria-hidden="true" decoding="async" />
+          <img class="an-push__art" src={pushArt} alt="" aria-hidden="true" decoding="async" />
           <header class="an-panel__head">
             <div>
               <span class="an-panel__eyebrow">OPERATIONS / RELEASES</span>
@@ -190,7 +192,7 @@ const summaryArt = {
           <div class="an-heat2" id="analytics-heat" role="img" aria-label="一周七天各小时的访问热度分布"></div>
           <div class="an-heat2__foot">
             <span>周一</span><span>周三</span><span>周五</span><span>周日</span>
-            <span class="an-heat2__hours">00:00　　　　06:00　　　　12:00　　　　18:00　　　　23:00</span>
+            <span class="an-heat2__hours"><i>00:00</i><i>06:00</i><i>12:00</i><i>18:00</i><i>23:00</i></span>
           </div>
         </section>
 
@@ -237,7 +239,6 @@ const summaryArt = {
 
         <!-- ================= 流量来源 ================= -->
         <section class="an-panel card-base" aria-labelledby="analytics-source-title">
-          <img class="an-source__art" src={pushArt} alt="" aria-hidden="true" decoding="async" />
           <header class="an-panel__head an-panel__head--compact">
             <div>
               <span class="an-panel__eyebrow">REFERRERS</span>

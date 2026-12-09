@@ -1,0 +1,339 @@
+/*
+ * 相册工作台（仅开发环境）样式
+ * --------------------------------------------------------------------------
+ * 放在全局 CSS 里而不是组件 scoped style：站内用 Swup 做无刷新换页，
+ * 页面级 scoped 样式在切页后不会重新注入（见 Layout.astro 的说明）。
+ */
+
+.gs {
+	--gs-radius: 0.95rem;
+	/* 整层固定并抬高：相册卡片本身有 overflow:hidden 与动画 transform，
+	   工作台挂在这类祖先里会被裁剪、也会被侧栏卡片盖住。 */
+	position: fixed;
+	inset: 0;
+	z-index: 9000;
+	pointer-events: none;
+}
+
+.gs__toggle,
+.gs__panel {
+	pointer-events: auto;
+}
+
+.gs__toggle {
+	position: fixed;
+	right: 1.1rem;
+	bottom: 1.1rem;
+	z-index: 9001;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	padding: 0.55rem 0.9rem;
+	border: 1px solid color-mix(in oklab, var(--primary) 28%, var(--line-divider));
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--card-bg) 88%, transparent);
+	color: var(--primary);
+	font-size: 0.76rem;
+	font-weight: 700;
+	box-shadow: 0 12px 30px -18px color-mix(in oklab, var(--primary) 70%, transparent);
+	backdrop-filter: blur(12px);
+	cursor: pointer;
+	transition: transform 200ms ease, box-shadow 200ms ease;
+}
+
+.gs__toggle:hover {
+	transform: translateY(-2px);
+	box-shadow: 0 16px 34px -18px color-mix(in oklab, var(--primary) 80%, transparent);
+}
+
+.gs__toggle-dot {
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 50%;
+	background: var(--primary);
+	box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+.gs__panel {
+	position: fixed;
+	right: 1.1rem;
+	bottom: 4.1rem;
+	z-index: 9001;
+	display: flex;
+	flex-direction: column;
+	width: min(23rem, calc(100vw - 2rem));
+	max-height: min(78vh, 44rem);
+	border: 1px solid color-mix(in oklab, var(--primary) 16%, var(--line-divider));
+	border-radius: 1.15rem;
+	background: color-mix(in oklab, var(--card-bg) 96%, transparent);
+	box-shadow: 0 30px 70px -30px rgb(15 23 42 / 0.45);
+	backdrop-filter: blur(18px);
+	overflow: hidden;
+	animation: gs-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.gs__panel[hidden] {
+	display: none;
+}
+
+.gs__panel.is-dragover {
+	border-color: color-mix(in oklab, var(--primary) 60%, transparent);
+	background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+}
+
+@keyframes gs-in {
+	from {
+		opacity: 0;
+		transform: translateY(10px) scale(0.98);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.gs__head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.85rem 1rem 0.7rem;
+	border-bottom: 1px solid var(--line-divider);
+}
+
+.gs__head strong {
+	display: block;
+	font-size: 0.86rem;
+	color: var(--text-color);
+}
+
+.gs__head small {
+	display: block;
+	margin-top: 0.15rem;
+	font-size: 0.65rem;
+	color: var(--content-meta);
+}
+
+.gs__icon-btn {
+	display: grid;
+	place-items: center;
+	width: 1.85rem;
+	height: 1.85rem;
+	border-radius: 999px;
+	border: 1px solid var(--line-divider);
+	background: transparent;
+	color: var(--content-meta);
+	cursor: pointer;
+}
+
+.gs__icon-btn:hover {
+	color: var(--primary);
+	border-color: color-mix(in oklab, var(--primary) 40%, transparent);
+}
+
+.gs__body {
+	display: flex;
+	flex-direction: column;
+	gap: 0.95rem;
+	padding: 0.9rem 1rem 1rem;
+	overflow-y: auto;
+}
+
+.gs__section {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+}
+
+.gs__section + .gs__section {
+	padding-top: 0.9rem;
+	border-top: 1px dashed var(--line-divider);
+}
+
+.gs__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.gs__label {
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	color: var(--content-meta);
+	text-transform: uppercase;
+}
+
+.gs__label b {
+	color: var(--primary);
+}
+
+.gs__link {
+	border: 0;
+	background: none;
+	color: var(--primary);
+	font-size: 0.7rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.gs__select,
+.gs__field input,
+.gs__field textarea {
+	width: 100%;
+	padding: 0.45rem 0.6rem;
+	border: 1px solid var(--line-divider);
+	border-radius: 0.6rem;
+	background: color-mix(in oklab, var(--page-bg) 70%, var(--card-bg));
+	color: var(--text-color);
+	font-size: 0.76rem;
+	font-family: inherit;
+}
+
+.gs__select:focus,
+.gs__field input:focus,
+.gs__field textarea:focus {
+	outline: none;
+	border-color: color-mix(in oklab, var(--primary) 55%, transparent);
+}
+
+.gs__grid2 {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0.5rem;
+}
+
+.gs__field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-size: 0.66rem;
+	color: var(--content-meta);
+}
+
+.gs__hint {
+	margin: 0;
+	font-size: 0.64rem;
+	color: var(--content-meta);
+	word-break: break-all;
+}
+
+.gs__btn {
+	padding: 0.5rem 0.9rem;
+	border: 1px solid color-mix(in oklab, var(--primary) 28%, var(--line-divider));
+	border-radius: 0.7rem;
+	background: transparent;
+	color: var(--primary);
+	font-size: 0.74rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: background-color 180ms ease;
+}
+
+.gs__btn:hover {
+	background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
+.gs__btn--primary {
+	background: color-mix(in oklab, var(--primary) 92%, transparent);
+	color: #fff;
+}
+
+html.dark .gs__btn--primary {
+	color: rgb(10 15 22);
+}
+
+.gs__upload {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	padding: 0.4rem 0.8rem;
+	border-radius: 999px;
+	border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--line-divider));
+	color: var(--primary);
+	font-size: 0.72rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.gs__photos {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.45rem;
+	max-height: 15rem;
+	overflow-y: auto;
+	padding-right: 0.15rem;
+}
+
+.gs__photo {
+	position: relative;
+	margin: 0;
+	border-radius: 0.6rem;
+	overflow: hidden;
+	border: 1px solid var(--line-divider);
+	background: color-mix(in oklab, var(--page-bg) 80%, transparent);
+}
+
+.gs__photo img {
+	display: block;
+	width: 100%;
+	height: 4.6rem;
+	object-fit: cover;
+}
+
+.gs__photo.is-cover {
+	border-color: color-mix(in oklab, var(--primary) 70%, transparent);
+	box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 22%, transparent);
+}
+
+.gs__photo figcaption {
+	display: flex;
+	gap: 0.15rem;
+	padding: 0.2rem;
+}
+
+.gs__mini {
+	flex: 1;
+	padding: 0.22rem 0.1rem;
+	border: 0;
+	border-radius: 0.35rem;
+	background: color-mix(in oklab, var(--page-bg) 60%, var(--card-bg));
+	color: var(--content-meta);
+	font-size: 0.58rem;
+	cursor: pointer;
+}
+
+.gs__mini:hover {
+	color: var(--primary);
+}
+
+.gs__mini--danger:hover {
+	color: #dc2626;
+}
+
+.gs__status {
+	margin: 0;
+	padding: 0.55rem 1rem;
+	border-top: 1px solid var(--line-divider);
+	font-size: 0.68rem;
+	color: var(--content-meta);
+	min-height: 2.1rem;
+}
+
+.gs__status[data-kind="ok"] {
+	color: #059669;
+}
+
+.gs__status[data-kind="error"] {
+	color: #dc2626;
+}
+
+@media (max-width: 640px) {
+	.gs__panel {
+		right: 0.6rem;
+		left: 0.6rem;
+		width: auto;
+		bottom: 3.7rem;
+	}
+}
