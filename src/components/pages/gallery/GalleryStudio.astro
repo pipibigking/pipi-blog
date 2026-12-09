@@ -209,12 +209,33 @@ if (!isDev) return;
 		};
 
 		const bind = () => {
-			toggle?.addEventListener("click", () => {
-				const open = panel.hidden;
+			const setPanel = (open) => {
+				if (!panel) return;
 				panel.hidden = !open;
-				toggle.setAttribute("aria-expanded", String(open));
+				toggle?.setAttribute("aria-expanded", String(open));
 				if (open) load().catch((error) => status(error.message, "error"));
-			});
+			};
+
+			toggle?.addEventListener("click", () => setPanel(panel.hidden));
+
+			// 页面里的「相册工作台」入口（页头按钮等）也能拉起面板
+			if (!window.__gsOpenBound) {
+				window.__gsOpenBound = true;
+				document.addEventListener("click", (event) => {
+					const opener = event.target.closest?.("[data-gs-open]");
+					if (!opener) return;
+					event.preventDefault();
+					const panelEl = document.querySelector("[data-gs-panel]");
+					if (panelEl) panelEl.hidden = false;
+					document
+						.querySelector("[data-gs-toggle]")
+						?.setAttribute("aria-expanded", "true");
+					load().catch((error) => {
+						const s = document.querySelector("[data-gs-status]");
+						if (s) s.textContent = error.message;
+					});
+				});
+			}
 			$("[data-gs-close]")?.addEventListener("click", () => {
 				panel.hidden = true;
 				toggle?.setAttribute("aria-expanded", "false");

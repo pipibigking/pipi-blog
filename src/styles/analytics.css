@@ -6,7 +6,7 @@
   .an-hero { position: relative; overflow: hidden; padding: 2.1rem 2rem 1.6rem; min-height: 13.5rem; }
   /* Hero 氛围层：细网格 + 双色极光光晕 + 顶边高光。
      全部是合成层属性，不触发 layout，首屏开销可忽略。 */
-  /* 主视觉：樱花少女主题横幅（右人物 / 左留白）。
+  /* 主视觉：洛克王国精灵群像（右角色 / 左留白）。
      图片铺在 ::before，渐变遮罩保证左侧文字始终清晰。 */
   .an-hero::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;

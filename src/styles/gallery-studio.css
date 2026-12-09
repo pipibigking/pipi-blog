@@ -337,3 +337,25 @@ html.dark .gs__btn--primary {
 		bottom: 3.7rem;
 	}
 }
+
+/* 页头「相册工作台」入口（仅本地 dev 渲染） */
+.gs-entry {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.42rem 0.85rem;
+	border: 1px dashed color-mix(in oklab, var(--primary) 45%, var(--line-divider));
+	border-radius: 999px;
+	background: color-mix(in oklab, var(--primary) 8%, transparent);
+	color: var(--primary);
+	font-size: 0.78rem;
+	font-weight: 600;
+	line-height: 1;
+	cursor: pointer;
+	transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.gs-entry:hover {
+	background: color-mix(in oklab, var(--primary) 16%, transparent);
+	transform: translateY(-1px);
+}

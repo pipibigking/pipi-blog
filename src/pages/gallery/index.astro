@@ -43,6 +43,12 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
           <div class="text-3xl font-bold text-neutral-900 dark:text-neutral-100">
             {title}
           </div>
+          {import.meta.env.DEV && (
+            <button type="button" class="gs-entry ml-auto" data-gs-open>
+              <Icon is:inline name="material-symbols:tune-rounded" class="text-[1.1rem]" />
+              <span>相册工作台</span>
+            </button>
+          )}
         </div>
         {description && (
           <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">

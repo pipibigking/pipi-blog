@@ -5,7 +5,7 @@ import { profileConfig, siteConfig } from "@/config";
 import { url } from "@/utils/url-utils";
 
 const quickLinks = [
-	{ label: "留言板", href: url("/guestbook/") },
+	{ label: "博客日志", href: url("/blog-changelog/") },
 	{ label: "关于", href: url("/about/") },
 ];
 
@@ -243,12 +243,9 @@ const mobileStickerKeys = [
 	(() => {
 		// 手机端立绘：14 个角色整齐排成两行，全部落在卡片下方的底部空余区。
 		// 不再随机散落到视频画面上——用户要求「底部空余区域整齐排布」。
-		// 布局参考（390×844 实测）：媒体带 8%~33%Y（不放立绘）、卡片 36%~58%Y、
-		// 两行立绘 63%~86%Y（整体下移，避免压住卡片底部的「留言板/关于」）、
-		// 滚动箭头约 75%Y（夹在两行之间）、底部翻页 >88%Y。
-		// 箭头位置由 home-wallpaper-decor.css 手机端覆盖为 bottom:25%（≈75%Y）。
-		// 两行各放 7 个角色，
-		// 每行水平等距居中对齐（格子中心 = 立绘中心，左右各留 4% 边距）。
+		// 落点不再写死百分比，而是按资料卡（top:52% + translateY(-50%)）的实际底部反算，
+		// 卡片多高、视口多高都不会压住卡片；底部放不下时整体回收。
+		// 两行各放 7 个角色，每行水平等距居中（格子中心 = 立绘中心，左右各留 4% 边距）。
 		const mobileStickerRows = [
 			[
 				"zhangchulan",
@@ -269,7 +266,35 @@ const mobileStickerKeys = [
 				"dianci",
 			],
 		];
-		const mobileRowTops = [65.5, 81]; // 每行顶部（相对 wrapper 高度的百分比）：再整体下移 2.5%，避开资料卡与「留言板/关于」
+		// 兜底百分比：万一读不到资料卡高度时用
+		const mobileRowFallback = [70, 85];
+
+		// 卡片在手机端是 top:52% + translate(-50%,-50%)，
+		// 视觉底部 = 0.52H + 卡片高度/2。用 offsetHeight（不受入场动画 transform 影响）
+		// 反算落点，视口怎么变都不会再压住「屁屁大王」那张资料卡。
+		const layoutMobileStickerRow = (decor, keys, topPx, wallpaperRect) => {
+			let maxHeight = 0;
+			keys.forEach((key, colIndex) => {
+				const sticker = decor.querySelector(
+					`.home-wallpaper-sticker--${key}[data-home-wallpaper-mobile="true"]`,
+				);
+				if (!sticker) return;
+
+				// 用 offsetWidth（不含 transform 缩放）算中心偏移，避免动画期间抖动
+				const stickerWidthPct =
+					(sticker.offsetWidth / wallpaperRect.width) * 100;
+				const centerPct = 4 + (colIndex + 0.5) * (92 / keys.length);
+
+				sticker.style.inset = "auto";
+				sticker.style.left = `${centerPct - stickerWidthPct / 2}%`;
+				sticker.style.top = `${topPx}px`;
+				sticker.style.right = "auto";
+				sticker.style.bottom = "auto";
+
+				if (sticker.offsetHeight > maxHeight) maxHeight = sticker.offsetHeight;
+			});
+			return maxHeight;
+		};
 
 		const arrangeMobileStickers = (decor) => {
 			if (!window.matchMedia("(max-width: 767px)").matches) return;
@@ -278,26 +303,55 @@ const mobileStickerKeys = [
 			const wallpaperRect = wallpaper.getBoundingClientRect();
 			if (!wallpaperRect.width || !wallpaperRect.height) return;
 
-			mobileStickerRows.forEach((keys, rowIndex) => {
-				keys.forEach((key, colIndex) => {
-					const sticker = decor.querySelector(
-						`.home-wallpaper-sticker--${key}[data-home-wallpaper-mobile="true"]`,
-					);
-					if (!sticker) return;
+			const height = wallpaperRect.height;
+			const card = wallpaper.querySelector(".home-wallpaper-card");
+			const hasCard = card instanceof HTMLElement && card.offsetHeight > 0;
+			const cardBottom = hasCard
+				? height * 0.52 + card.offsetHeight / 2
+				: 0;
+			const cardGap = 16; // 立绘与卡片之间的呼吸间距
+			const rowGap = 8;
+			const bottomLimit = height - 10;
 
-					// 用 offsetWidth（不含 transform 缩放）算中心偏移，避免动画期间抖动
-					const stickerWidthPct =
-						(sticker.offsetWidth / wallpaperRect.width) * 100;
-					const centerPct = 4 + (colIndex + 0.5) * (92 / keys.length);
-					const leftPct = centerPct - stickerWidthPct / 2;
+			let firstTop = Math.max(
+				(hasCard ? cardBottom + cardGap : 0),
+				(mobileRowFallback[0] / 100) * height,
+			);
 
-					sticker.style.inset = "auto";
-					sticker.style.left = `${leftPct}%`;
-					sticker.style.top = `${mobileRowTops[rowIndex]}%`;
-					sticker.style.right = "auto";
-					sticker.style.bottom = "auto";
-				});
-			});
+			const row1Height = layoutMobileStickerRow(
+				decor,
+				mobileStickerRows[0],
+				firstTop,
+				wallpaperRect,
+			);
+			const secondTop = firstTop + row1Height + rowGap;
+			const row2Height = layoutMobileStickerRow(
+				decor,
+				mobileStickerRows[1],
+				secondTop,
+				wallpaperRect,
+			);
+
+			// 底部放不下时整体回收，但仍不低于卡片底部
+			const overflow = secondTop + row2Height - bottomLimit;
+			if (overflow <= 0) return;
+
+			firstTop = Math.max(
+				hasCard ? cardBottom + cardGap * 0.7 : 0,
+				firstTop - overflow,
+			);
+			const settledRow1 = layoutMobileStickerRow(
+				decor,
+				mobileStickerRows[0],
+				firstTop,
+				wallpaperRect,
+			);
+			layoutMobileStickerRow(
+				decor,
+				mobileStickerRows[1],
+				firstTop + settledRow1 + rowGap,
+				wallpaperRect,
+			);
 		};
 
 		const restoreDesktopStickerPositions = (decor) => {
@@ -324,6 +378,20 @@ const mobileStickerKeys = [
 
 			applyLayout();
 			mediaQuery.addEventListener?.("change", applyLayout);
+
+			// 卡片高度会随字体、图片、地址栏收缩而变化，这几种时机都要重新贴合
+			if (decor.dataset.mobileResizeBound !== "true") {
+				decor.dataset.mobileResizeBound = "true";
+				let resizeTimer = 0;
+				window.addEventListener("resize", () => {
+					window.clearTimeout(resizeTimer);
+					resizeTimer = window.setTimeout(applyLayout, 160);
+				});
+				window.addEventListener("load", applyLayout);
+				window.addEventListener("home-portfolio-intro-complete", applyLayout, {
+					once: true,
+				});
+			}
 		};
 
 		const waitForIntroCompletion = (callback) => {

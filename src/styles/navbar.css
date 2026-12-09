@@ -1659,21 +1659,71 @@ body:has(#nav-menu-panel.active) #canvas_sakura {
         gap: 0.12rem !important;
     }
 
-    /* 收窄后按钮只有 ~32px，10px 内边距会把汉堡三条线挤到 0 高度 */
+    /* 收窄后按钮只有 ~32px，内边距会把汉堡三条线挤扁，这里只调线长 */
     #navbar.firefly-navbar #nav-menu-switch {
-        padding: 6px !important;
+        padding: 0 !important;
         gap: 4px !important;
     }
 
     #navbar.firefly-navbar #nav-menu-switch span {
-        flex: 0 0 2px !important;
-        width: 18px !important;
-        height: 2px !important;
-        min-height: 2px !important;
+        flex: 0 0 1.75px !important;
+        width: 15px !important;
+        height: 1.75px !important;
+        min-height: 1.75px !important;
     }
 
     #navbar.firefly-navbar .nav-brand {
         flex: 0 1 auto !important;
         min-width: 0 !important;
     }
+}
+
+/* ===== 汉堡按钮重做（2026-12-09） =====
+ * 旧版三条线 24×2.5px、gap 5px、方头，塞在 2.6rem 圆钮里显得又粗又闷。
+ * 新版：17×1.75px 细线 + 圆头 + 更大留白，与其它圆形工具图标同一视觉重量；
+ * 展开时三条线聚成 X 形，且过渡带轻微回弹。 */
+#navbar.firefly-navbar #nav-menu-switch {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4.5px;
+    padding: 0;
+    color: var(--nav-fg-1);
+}
+
+#navbar.firefly-navbar #nav-menu-switch span {
+    flex: 0 0 1.75px;
+    width: 17px;
+    height: 1.75px;
+    min-height: 1.75px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.8;
+    transform-origin: center;
+    transition:
+        transform 0.38s cubic-bezier(0.34, 1.25, 0.5, 1),
+        opacity 0.22s ease,
+        background-color 0.3s ease;
+}
+
+#navbar.firefly-navbar #nav-menu-switch:hover span {
+    opacity: 1;
+}
+
+#navbar.firefly-navbar #nav-menu-switch.active span {
+    opacity: 1;
+    background: var(--nav-accent-primary);
+}
+
+#navbar.firefly-navbar #nav-menu-switch.active span:nth-child(1) {
+    transform: translateY(6.25px) rotate(45deg);
+}
+
+#navbar.firefly-navbar #nav-menu-switch.active span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0.35);
+}
+
+#navbar.firefly-navbar #nav-menu-switch.active span:nth-child(3) {
+    transform: translateY(-6.25px) rotate(-45deg);
 }
