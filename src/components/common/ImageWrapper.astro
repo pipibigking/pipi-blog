@@ -85,8 +85,7 @@ if (isLocal) {
 // 图片默认可见。旧版靠外部脚本把 opacity-0 改成 1，但头像等不在
 // wallpaper-wrapper 的 slide 选择器范围内，导致首屏一直是空白方块。
 // 改用纯 CSS 淡入动画：不依赖任何 JS 时序，图片必定显示。
-const imageClass =
-	"w-full h-full object-cover image-wrapper__img";
+const imageClass = "w-full h-full object-cover image-wrapper__img";
 const imageStyle = `object-position: ${position}`;
 
 // 检查是否需要添加 referrerpolicy（仅对非本地图片）

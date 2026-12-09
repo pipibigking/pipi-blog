@@ -17,7 +17,13 @@ interface Props {
 	children?: Snippet;
 }
 
-let { class: className = "", title, icon, children, ...restProps }: Props = $props();
+let {
+	class: className = "",
+	title,
+	icon,
+	children,
+	...restProps
+}: Props = $props();
 </script>
 
 <div class={`float-panel ui-menu ${className}`.trim()} role="none" {...restProps}>

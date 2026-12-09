@@ -8,10 +8,29 @@ const { profile, metrics, sections, skills, projects } = resumeConfig;
 const pageCount = resumeConfig.resumePreviewPages.length;
 
 const contactItems = [
-	{ icon: "material-symbols:call", label: "电话", value: profile.phone, href: `tel:${profile.phone.replace(/-/g, "")}` },
-	{ icon: "fa7-solid:envelope", label: "邮箱", value: profile.email, href: `mailto:${profile.email}` },
-	{ icon: "fa7-brands:weixin", label: "微信", value: profile.wechat, copy: profile.wechat },
-	{ icon: "material-symbols:location-on-rounded", label: "城市", value: profile.city },
+	{
+		icon: "material-symbols:call",
+		label: "电话",
+		value: profile.phone,
+		href: `tel:${profile.phone.replace(/-/g, "")}`,
+	},
+	{
+		icon: "fa7-solid:envelope",
+		label: "邮箱",
+		value: profile.email,
+		href: `mailto:${profile.email}`,
+	},
+	{
+		icon: "fa7-brands:weixin",
+		label: "微信",
+		value: profile.wechat,
+		copy: profile.wechat,
+	},
+	{
+		icon: "material-symbols:location-on-rounded",
+		label: "城市",
+		value: profile.city,
+	},
 ];
 ---
 

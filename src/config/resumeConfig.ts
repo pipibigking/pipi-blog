@@ -109,7 +109,11 @@ export const resumeConfig: {
 	metrics: [
 		{ value: "28×", label: "性能优化", note: "背包单帧 500ms → 18ms" },
 		{ value: "8 层", label: "GAS 战斗框架", note: "同一套框架驱动玩家与敌人" },
-		{ value: "19 个", label: "背包功能模块", note: "三层对象模型，新增内容零改码" },
+		{
+			value: "19 个",
+			label: "背包功能模块",
+			note: "三层对象模型，新增内容零改码",
+		},
 		{ value: "4 项", label: "国家级竞赛奖项", note: "含全国一等奖 1 项" },
 	],
 
@@ -147,7 +151,8 @@ export const resumeConfig: {
 					title: "深圳悦诚节能科技",
 					subtitle: "UE 数字孪生开发实习生（游戏客户端方向）",
 					period: "2026.07 - 至今",
-					description: "数字孪生仿真客户端｜蓝图 → C++ 工程化重构 · AIGC 资产管线",
+					description:
+						"数字孪生仿真客户端｜蓝图 → C++ 工程化重构 · AIGC 资产管线",
 					bullets: [
 						"引擎工程化重构：主导存量蓝图业务向 C++ 工程迁移，按职责拆分模块重建 Runtime 架构；实现天气光照系统、鸟瞰视角漫游与预设运镜基础设施，完成从低效蓝图脚本到高性能 C++ 客户端的完整迭代。",
 						"构建发布与跨平台：利用 Agent 工具开发项目配套辅助插件，完成 Windows 开发程序的 Linux 打包适配与国产化操作系统运行配置，覆盖「构建—发布—部署」完整链路。",

@@ -81,7 +81,8 @@ async function fetchFolders(uid: string): Promise<FavFolder[]> {
 	const res = await fetch(url, { headers: BILI_HEADERS, credentials: "omit" });
 	if (!res.ok) throw new Error(`folders ${res.status}`);
 	const json = await res.json();
-	if (json?.code !== 0 || !json?.data?.list) throw new Error("folders bad payload");
+	if (json?.code !== 0 || !json?.data?.list)
+		throw new Error("folders bad payload");
 	return (json.data.list as BiliFolder[]).map((f) => ({
 		// 列表接口返回的 id 是 media_id（= fid * 100 + 22 之类），
 		// 内容接口要用的正是这个 id，这里统一存成 id。
@@ -99,9 +100,12 @@ async function fetchFolderVideos(
 	const out: FavVideo[] = [];
 	for (let pn = 1; pn <= maxPages; pn++) {
 		const url =
-			`https://api.bilibili.com/x/v3/fav/resource/list` +
+			"https://api.bilibili.com/x/v3/fav/resource/list" +
 			`?media_id=${folder.id}&pn=${pn}&ps=20&order=mtime&type=0&tid=0&platform=web`;
-		const res = await fetch(url, { headers: BILI_HEADERS, credentials: "omit" });
+		const res = await fetch(url, {
+			headers: BILI_HEADERS,
+			credentials: "omit",
+		});
 		if (!res.ok) break;
 		const json = await res.json();
 		if (json?.code !== 0) break;

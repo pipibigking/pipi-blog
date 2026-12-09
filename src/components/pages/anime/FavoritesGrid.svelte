@@ -67,7 +67,12 @@ async function sync(force = false) {
 			syncProgress = { done, total };
 		});
 		writeCachedSnapshot(snapshot);
-		applySnapshot(snapshot.videos, snapshot.folders, snapshot.fetchedAt, "live");
+		applySnapshot(
+			snapshot.videos,
+			snapshot.folders,
+			snapshot.fetchedAt,
+			"live",
+		);
 	} catch {
 		// 拉取失败保留快照，页面照常可用
 		syncState = items.length ? "cache" : "idle";

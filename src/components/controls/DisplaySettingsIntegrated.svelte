@@ -360,7 +360,10 @@ function selectBuiltInWallpaper(index: number) {
 		bannerCarouselEnabled = false;
 		setBannerCarouselEnabled(false);
 	}
-	if (wallpaperMode !== WALLPAPER_FULLSCREEN && wallpaperMode !== WALLPAPER_OVERLAY) {
+	if (
+		wallpaperMode !== WALLPAPER_FULLSCREEN &&
+		wallpaperMode !== WALLPAPER_OVERLAY
+	) {
 		switchWallpaperMode(WALLPAPER_FULLSCREEN);
 	}
 }

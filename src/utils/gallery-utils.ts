@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { GalleryAlbum } from "@/types/config";
 import { galleryConfig } from "@/config";
+import type { GalleryAlbum } from "@/types/config";
 import { url } from "@/utils/url-utils";
 
 const GALLERY_ROOT = path.join(process.cwd(), "public", "gallery");
@@ -31,16 +31,21 @@ export function readAlbumMeta(albumId: string): Partial<GalleryAlbum> | null {
 		const raw = JSON.parse(fs.readFileSync(file, "utf-8"));
 		if (!raw || typeof raw !== "object") return null;
 		const meta: Partial<GalleryAlbum> = {};
-		if (typeof raw.name === "string" && raw.name.trim()) meta.name = raw.name.trim();
+		if (typeof raw.name === "string" && raw.name.trim())
+			meta.name = raw.name.trim();
 		if (typeof raw.description === "string") meta.description = raw.description;
 		if (typeof raw.date === "string") meta.date = raw.date;
 		if (typeof raw.location === "string") meta.location = raw.location;
 		if (Array.isArray(raw.tags)) {
-			meta.tags = raw.tags.filter((t: unknown): t is string => typeof t === "string");
+			meta.tags = raw.tags.filter(
+				(t: unknown): t is string => typeof t === "string",
+			);
 		}
 		if (typeof raw.cover === "string") meta.cover = raw.cover;
-		if (typeof raw.password === "string" && raw.password) meta.password = raw.password;
-		if (typeof raw.passwordHint === "string") meta.passwordHint = raw.passwordHint;
+		if (typeof raw.password === "string" && raw.password)
+			meta.password = raw.password;
+		if (typeof raw.passwordHint === "string")
+			meta.passwordHint = raw.passwordHint;
 		return meta;
 	} catch {
 		return null;
