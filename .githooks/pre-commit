@@ -1,0 +1,54 @@
+#!/bin/sh
+# 提交前自动格式化：只处理本次 staged 的源码文件，改完再重新 add。
+#
+# 目的：把 Biome 的格式 / 导入排序问题拦在本地。这类错误全部可自动修复，
+# 却是 CI "Code quality" 变红的唯一原因；自动修掉后推上去就是绿的。
+# 无法自动修复的 lint 错误会中断提交，并打印具体文件与规则。
+#
+# 启用（仓库级一次性）：git config core.hooksPath .githooks
+# 应急跳过：git commit --no-verify
+
+set -u
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+cd "$root" || exit 0
+
+# 没装依赖就跳过，不能因为缺 biome 卡住提交
+if [ ! -x "node_modules/.bin/biome" ]; then
+	exit 0
+fi
+
+files=$(
+	git diff --cached --name-only --diff-filter=ACMR -- 'src' 2>/dev/null \
+		| grep -E '\.(astro|svelte|[cm]?[jt]sx?|json|mdx?)$' || true
+)
+[ -z "$files" ] && exit 0
+
+failed=""
+while IFS= read -r f; do
+	[ -f "$f" ] || continue
+	if ! npx --no-install biome check --write --no-errors-on-unmatched "$f" >/dev/null 2>&1; then
+		failed="$failed$f
+"
+		echo "✗ 无法自动修复：$f" >&2
+		npx --no-install biome check "$f" 2>&1 | head -20 | sed 's/^/    /' >&2
+	fi
+done <<EOF
+$files
+EOF
+
+if [ -n "$failed" ]; then
+	echo "" >&2
+	echo "提交已中断：先修上面的 lint 错误，或 git add 后再提交。" >&2
+	echo "应急跳过：git commit --no-verify" >&2
+	exit 1
+fi
+
+# 格式化后的内容重新放回暂存区
+while IFS= read -r f; do
+	[ -f "$f" ] && git add -- "$f"
+done <<EOF
+$files
+EOF
+
+exit 0
