@@ -18,8 +18,10 @@ const buildTime = formatDateI18nWithTime(new Date());
 let cacheDate = buildTime;
 
 // ============ B 站收藏数据 ============
-// 优先使用本地缓存快照（由 .tmp/fetch-favorites.mjs 抓取生成），避免 B 站接口风控导致页面空白。
-// 需要更新收藏时：node .tmp/fetch-favorites.mjs 重新生成 src/data/favorites-cache.json 即可。
+// 首屏用构建期快照兜底（避免 B 站接口风控时页面空白），挂载后由
+// src/utils/favorites-live.ts 调公开接口拉取最新数据并替换。
+// 快照需要刷新时，按同样的两个接口（folder/created/list-all、resource/list）重新生成
+// src/data/favorites-cache.json 即可。
 const uid = siteConfig.anime?.bilibili?.uid;
 const cached = favoritesCache as {
 	fetchedAt: number;
