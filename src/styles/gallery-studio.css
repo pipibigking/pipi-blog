@@ -3,11 +3,12 @@
  * --------------------------------------------------------------------------
  * 放在全局 CSS 里而不是组件 scoped style：站内用 Swup 做无刷新换页，
  * 页面级 scoped 样式在切页后不会重新注入（见 Layout.astro 的说明）。
+ * 该组件本身只在 `astro dev` 渲染，构建产物里没有对应 DOM。
  */
 
 .gs {
 	--gs-radius: 0.95rem;
-	/* 整层固定并抬高：相册卡片本身有 overflow:hidden 与动画 transform，
+	/* 整层固定并抬高：相册卡片有 overflow:hidden 与动画 transform，
 	   工作台挂在这类祖先里会被裁剪、也会被侧栏卡片盖住。 */
 	position: fixed;
 	inset: 0;
@@ -20,6 +21,8 @@
 	pointer-events: auto;
 }
 
+/* ---------------- 右下角入口 ---------------- */
+
 .gs__toggle {
 	position: fixed;
 	right: 1.1rem;
@@ -27,46 +30,95 @@
 	z-index: 9001;
 	display: inline-flex;
 	align-items: center;
-	gap: 0.45rem;
+	gap: 0.4rem;
 	padding: 0.55rem 0.9rem;
-	border: 1px solid color-mix(in oklab, var(--primary) 28%, var(--line-divider));
+	border: 1px solid color-mix(in oklab, var(--primary) 40%, transparent);
 	border-radius: 999px;
-	background: color-mix(in oklab, var(--card-bg) 88%, transparent);
-	color: var(--primary);
+	background: var(--primary);
+	color: #fff;
 	font-size: 0.76rem;
 	font-weight: 700;
-	box-shadow: 0 12px 30px -18px color-mix(in oklab, var(--primary) 70%, transparent);
-	backdrop-filter: blur(12px);
+	letter-spacing: 0.01em;
+	box-shadow: 0 16px 32px -16px color-mix(in oklab, var(--primary) 90%, transparent);
 	cursor: pointer;
-	transition: transform 200ms ease, box-shadow 200ms ease;
+	transition:
+		transform 200ms ease,
+		box-shadow 200ms ease,
+		opacity 200ms ease;
+}
+
+html.dark .gs__toggle {
+	color: rgb(10 15 22);
 }
 
 .gs__toggle:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 16px 34px -18px color-mix(in oklab, var(--primary) 80%, transparent);
+	box-shadow: 0 20px 38px -16px color-mix(in oklab, var(--primary) 95%, transparent);
+}
+
+.gs__toggle-icon {
+	flex: none;
 }
 
 .gs__toggle-dot {
-	width: 0.45rem;
-	height: 0.45rem;
+	width: 0.42rem;
+	height: 0.42rem;
 	border-radius: 50%;
-	background: var(--primary);
-	box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
+	background: currentColor;
+	opacity: 0.85;
+	box-shadow: 0 0 0 3px color-mix(in oklab, currentColor 20%, transparent);
 }
+
+/* 首次出现：轻轻吸引一下注意力 */
+.gs.is-hint .gs__toggle {
+	animation: gs-nudge 2.4s ease-in-out 2;
+}
+
+@keyframes gs-nudge {
+	0%,
+	100% {
+		transform: none;
+	}
+	12% {
+		transform: translateY(-4px);
+	}
+	24% {
+		transform: none;
+	}
+	36% {
+		transform: translateY(-3px);
+	}
+	48% {
+		transform: none;
+	}
+}
+
+/* 首页右下角有背景视频的控件（bottom-4 right-4），把入口抬起来避开 */
+body.is-home .gs__toggle {
+	bottom: 4.6rem;
+}
+
+.gs.is-open .gs__toggle {
+	opacity: 0;
+	transform: translateY(10px);
+	pointer-events: none;
+}
+
+/* ---------------- 面板 ---------------- */
 
 .gs__panel {
 	position: fixed;
 	right: 1.1rem;
-	bottom: 4.1rem;
+	bottom: 1.1rem;
 	z-index: 9001;
 	display: flex;
 	flex-direction: column;
-	width: min(23rem, calc(100vw - 2rem));
-	max-height: min(78vh, 44rem);
-	border: 1px solid color-mix(in oklab, var(--primary) 16%, var(--line-divider));
+	width: min(25rem, calc(100vw - 2rem));
+	max-height: min(82vh, 46rem);
+	border: 1px solid color-mix(in oklab, var(--primary) 18%, var(--line-divider));
 	border-radius: 1.15rem;
-	background: color-mix(in oklab, var(--card-bg) 96%, transparent);
-	box-shadow: 0 30px 70px -30px rgb(15 23 42 / 0.45);
+	background: color-mix(in oklab, var(--card-bg) 97%, transparent);
+	box-shadow: 0 34px 76px -30px rgb(15 23 42 / 0.5);
 	backdrop-filter: blur(18px);
 	overflow: hidden;
 	animation: gs-in 260ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -77,14 +129,16 @@
 }
 
 .gs__panel.is-dragover {
-	border-color: color-mix(in oklab, var(--primary) 60%, transparent);
-	background: color-mix(in oklab, var(--primary) 8%, var(--card-bg));
+	border-color: color-mix(in oklab, var(--primary) 65%, transparent);
+	box-shadow:
+		0 0 0 3px color-mix(in oklab, var(--primary) 16%, transparent),
+		0 34px 76px -30px rgb(15 23 42 / 0.5);
 }
 
 @keyframes gs-in {
 	from {
 		opacity: 0;
-		transform: translateY(10px) scale(0.98);
+		transform: translateY(12px) scale(0.98);
 	}
 	to {
 		opacity: 1;
@@ -97,13 +151,14 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
-	padding: 0.85rem 1rem 0.7rem;
+	padding: 0.85rem 1rem 0.75rem;
 	border-bottom: 1px solid var(--line-divider);
+	background: color-mix(in oklab, var(--primary) 4%, transparent);
 }
 
 .gs__head strong {
 	display: block;
-	font-size: 0.86rem;
+	font-size: 0.9rem;
 	color: var(--text-color);
 }
 
@@ -124,6 +179,7 @@
 	background: transparent;
 	color: var(--content-meta);
 	cursor: pointer;
+	flex: none;
 }
 
 .gs__icon-btn:hover {
@@ -131,12 +187,77 @@
 	border-color: color-mix(in oklab, var(--primary) 40%, transparent);
 }
 
+/* ---------------- 三步说明 ---------------- */
+
+.gs__guide {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	padding: 0.85rem 1rem;
+	border-bottom: 1px dashed var(--line-divider);
+	background: color-mix(in oklab, var(--primary) 6%, transparent);
+}
+
+.gs__guide[hidden] {
+	display: none;
+}
+
+.gs__guide-title {
+	margin: 0;
+	font-size: 0.78rem;
+	font-weight: 800;
+	color: var(--text-color);
+}
+
+.gs__guide-list {
+	margin: 0;
+	padding-left: 1.1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	font-size: 0.7rem;
+	line-height: 1.55;
+	color: var(--content-meta);
+}
+
+.gs__guide-list b {
+	color: var(--text-color);
+}
+
+.gs__guide-tip {
+	margin: 0;
+	font-size: 0.65rem;
+	line-height: 1.5;
+	color: var(--content-meta);
+}
+
+.gs__guide-tip code {
+	padding: 0 0.2rem;
+	border-radius: 0.25rem;
+	background: color-mix(in oklab, var(--primary) 12%, transparent);
+	color: var(--primary);
+	font-size: 0.66rem;
+}
+
+.gs__guide-ok {
+	align-self: flex-start;
+	margin-top: 0.15rem;
+}
+
+/* ---------------- 主体 ---------------- */
+
 .gs__body {
 	display: flex;
 	flex-direction: column;
 	gap: 0.95rem;
 	padding: 0.9rem 1rem 1rem;
 	overflow-y: auto;
+	overscroll-behavior: contain;
+}
+
+.gs.is-busy .gs__body {
+	opacity: 0.7;
+	pointer-events: none;
 }
 
 .gs__section {
@@ -150,15 +271,76 @@
 	border-top: 1px dashed var(--line-divider);
 }
 
+.gs__section--new[hidden] {
+	display: none;
+}
+
+/* 当前相册概括 */
+.gs__album-head {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.5rem 0.6rem;
+	border: 1px dashed color-mix(in oklab, var(--primary) 26%, var(--line-divider));
+	border-radius: 0.75rem;
+	background: color-mix(in oklab, var(--primary) 4%, transparent);
+	min-height: 3rem;
+}
+
+.gs__album-cover {
+	flex: none;
+	width: 3rem;
+	height: 3rem;
+	border-radius: 0.55rem;
+	overflow: hidden;
+	background: color-mix(in oklab, var(--primary) 10%, transparent);
+	display: grid;
+	place-items: center;
+}
+
+.gs__album-cover img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	display: block;
+}
+
+.gs__album-info {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.1rem;
+}
+
+.gs__album-info strong {
+	font-size: 0.8rem;
+	color: var(--text-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.gs__album-info small {
+	font-size: 0.64rem;
+	color: var(--content-meta);
+}
+
 .gs__row {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+
+.gs__row-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
 }
 
 .gs__label {
-	font-size: 0.7rem;
+	font-size: 0.68rem;
 	font-weight: 800;
 	letter-spacing: 0.06em;
 	color: var(--content-meta);
@@ -172,10 +354,19 @@
 .gs__link {
 	border: 0;
 	background: none;
+	padding: 0;
 	color: var(--primary);
-	font-size: 0.7rem;
+	font-size: 0.68rem;
 	font-weight: 700;
 	cursor: pointer;
+}
+
+.gs__link:hover {
+	text-decoration: underline;
+}
+
+.gs__link--danger {
+	color: color-mix(in oklab, #dc2626 88%, var(--text-color));
 }
 
 .gs__select,
@@ -208,7 +399,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 0.25rem;
-	font-size: 0.66rem;
+	font-size: 0.64rem;
 	color: var(--content-meta);
 }
 
@@ -237,12 +428,19 @@
 
 .gs__btn--primary {
 	background: color-mix(in oklab, var(--primary) 92%, transparent);
+	border-color: transparent;
 	color: #fff;
+}
+
+.gs__btn--primary:hover {
+	background: var(--primary);
 }
 
 html.dark .gs__btn--primary {
 	color: rgb(10 15 22);
 }
+
+/* ---------------- 图片 ---------------- */
 
 .gs__upload {
 	position: relative;
@@ -257,13 +455,21 @@ html.dark .gs__btn--primary {
 	cursor: pointer;
 }
 
+.gs__upload:hover {
+	background: color-mix(in oklab, var(--primary) 10%, transparent);
+}
+
 .gs__photos {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	gap: 0.45rem;
-	max-height: 15rem;
+	max-height: 16rem;
 	overflow-y: auto;
 	padding-right: 0.15rem;
+}
+
+.gs__photos:empty {
+	display: none;
 }
 
 .gs__photo {
@@ -278,13 +484,30 @@ html.dark .gs__btn--primary {
 .gs__photo img {
 	display: block;
 	width: 100%;
-	height: 4.6rem;
+	height: 4.8rem;
 	object-fit: cover;
 }
 
 .gs__photo.is-cover {
 	border-color: color-mix(in oklab, var(--primary) 70%, transparent);
 	box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary) 22%, transparent);
+}
+
+.gs__badge {
+	position: absolute;
+	top: 0.25rem;
+	left: 0.25rem;
+	padding: 0.08rem 0.32rem;
+	border-radius: 0.3rem;
+	background: var(--primary);
+	color: #fff;
+	font-size: 0.55rem;
+	font-weight: 700;
+	line-height: 1.5;
+}
+
+html.dark .gs__badge {
+	color: rgb(10 15 22);
 }
 
 .gs__photo figcaption {
@@ -295,13 +518,16 @@ html.dark .gs__btn--primary {
 
 .gs__mini {
 	flex: 1;
-	padding: 0.22rem 0.1rem;
+	padding: 0.24rem 0.1rem;
 	border: 0;
 	border-radius: 0.35rem;
 	background: color-mix(in oklab, var(--page-bg) 60%, var(--card-bg));
 	color: var(--content-meta);
 	font-size: 0.58rem;
 	cursor: pointer;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 .gs__mini:hover {
@@ -312,6 +538,22 @@ html.dark .gs__btn--primary {
 	color: #dc2626;
 }
 
+.gs__drop {
+	display: none;
+	padding: 0.5rem;
+	border: 1px dashed color-mix(in oklab, var(--primary) 45%, var(--line-divider));
+	border-radius: 0.6rem;
+	font-size: 0.64rem;
+	text-align: center;
+	color: var(--content-meta);
+}
+
+.gs__panel.is-dragover .gs__drop {
+	display: block;
+}
+
+/* ---------------- 状态条 ---------------- */
+
 .gs__status {
 	margin: 0;
 	padding: 0.55rem 1rem;
@@ -319,6 +561,7 @@ html.dark .gs__btn--primary {
 	font-size: 0.68rem;
 	color: var(--content-meta);
 	min-height: 2.1rem;
+	line-height: 1.4;
 }
 
 .gs__status[data-kind="ok"] {
@@ -329,12 +572,29 @@ html.dark .gs__btn--primary {
 	color: #dc2626;
 }
 
+/* ---------------- 窄屏 ---------------- */
+
 @media (max-width: 640px) {
 	.gs__panel {
 		right: 0.6rem;
-		left: 0.6rem;
+		bottom: 0.6rem;
 		width: auto;
-		bottom: 3.7rem;
+		left: 0.6rem;
+		max-height: 76vh;
+	}
+
+	.gs__toggle {
+		right: 0.75rem;
+		bottom: 0.75rem;
+		padding: 0.55rem;
+	}
+
+	.gs__toggle-text {
+		display: none;
+	}
+
+	body.is-home .gs__toggle {
+		bottom: 4.2rem;
 	}
 }
 
@@ -352,7 +612,9 @@ html.dark .gs__btn--primary {
 	font-weight: 600;
 	line-height: 1;
 	cursor: pointer;
-	transition: background-color 0.2s ease, transform 0.2s ease;
+	transition:
+		background-color 0.2s ease,
+		transform 0.2s ease;
 }
 
 .gs-entry:hover {

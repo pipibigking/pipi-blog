@@ -5,36 +5,98 @@
  * 站点是纯静态产物，线上没有可写的后端，所以“直接在相册页编辑”这件事只在
  * `astro dev` 下成立：组件在构建时被整体裁掉，写接口也只在 dev 中间件里注册。
  * 图片真实存放在 public/gallery/<相册 id>/ 下，这里做的是增删改封面与元信息。
+ *
+ * 挂载位置：Layout.astro 的 body 末尾（全站浮动），这样在相册详情页、文章页
+ * 也能直接叫出面板；打开时会按当前 URL 自动选中对应相册。
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
 const isDev = import.meta.env.DEV;
 if (!isDev) return;
+
+/**
+ * 样式以字符串随组件一起下发（而不是走全局 import）。
+ * 全局 import 会让 Vite 把这份 CSS 打进产物：Astro 会把全局样式内联到部分页面，
+ * 即使界面上看不到工作台，线上 HTML 里也会留一段死代码。
+ * 这里只在 dev 读取源文件、内联成 <style>，构建时 DEV 为 false，产物里连样式都不剩。
+ */
+let studioCss = "";
+if (import.meta.env.DEV) {
+	studioCss = readFileSync(
+		join(process.cwd(), "src", "styles", "gallery-studio.css"),
+		"utf-8",
+	);
+}
 ---
 
+{studioCss && <style is:inline set:html={studioCss} />}
+
 <div class="gs" data-gallery-studio>
-	<button type="button" class="gs__toggle" data-gs-toggle aria-expanded="false" aria-controls="gs-panel">
+	<button
+		type="button"
+		class="gs__toggle"
+		data-gs-toggle
+		aria-expanded="false"
+		aria-controls="gs-panel"
+		title="相册工作台（仅本地开发可用）"
+	>
+		<svg class="gs__toggle-icon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+			<rect x="3.2" y="5.2" width="17.6" height="13.6" rx="3" fill="none" stroke="currentColor" stroke-width="1.7" />
+			<circle cx="8.7" cy="10.1" r="1.5" fill="currentColor" />
+			<path d="M4.4 16.4l4.3-3.9 3 2.7 3.3-3.4 4.6 4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+		</svg>
+		<span class="gs__toggle-text">相册工作台</span>
 		<span class="gs__toggle-dot" aria-hidden="true"></span>
-		<span>相册工作台</span>
 	</button>
 
 	<aside class="gs__panel" id="gs-panel" data-gs-panel hidden aria-label="相册工作台">
 		<header class="gs__head">
-			<div>
+			<div class="gs__head-title">
 				<strong>相册工作台</strong>
-				<small>本地可用 · 图片存放在 public/gallery/</small>
+				<small>仅本地 dev 可用 · 写入 public/gallery/</small>
 			</div>
 			<button type="button" class="gs__icon-btn" data-gs-close aria-label="收起">
-				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+				<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+					<path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+				</svg>
 			</button>
 		</header>
 
+		<!-- 首次使用的三步说明，关掉后记在 localStorage -->
+		<div class="gs__guide" data-gs-guide>
+			<p class="gs__guide-title">三步搞定</p>
+			<ol class="gs__guide-list">
+				<li><b>选相册</b>：下拉选中，或直接进相册详情页再打开本面板。</li>
+				<li><b>放图片</b>：点「上传图片」或把文件拖进面板，自动转成 WebP。</li>
+				<li><b>调信息</b>：改名称 / 日期 / 标签，点任意一张图「设为封面」，最后保存。</li>
+			</ol>
+			<p class="gs__guide-tip">改动直接写到本机 <code>public/gallery/</code>，刷新页面即可看到；提交 Git 后线上同步生效。</p>
+			<button type="button" class="gs__btn gs__btn--primary gs__guide-ok" data-gs-guide-ok>知道了，开始用</button>
+		</div>
+
 		<div class="gs__body">
 			<section class="gs__section">
+				<div class="gs__album-head" data-gs-album-head></div>
 				<div class="gs__row">
-					<label class="gs__label" for="gs-album">选择相册</label>
-					<button type="button" class="gs__link" data-gs-reload>刷新</button>
+					<label class="gs__label" for="gs-album">当前相册</label>
+					<div class="gs__row-actions">
+						<button type="button" class="gs__link" data-gs-reload>刷新</button>
+						<button type="button" class="gs__link" data-gs-new-toggle>＋ 新建</button>
+						<button type="button" class="gs__link gs__link--danger" data-gs-delete-album>删除</button>
+					</div>
 				</div>
 				<select class="gs__select" id="gs-album" data-gs-album></select>
 				<p class="gs__hint" data-gs-path>public/gallery/</p>
+			</section>
+
+			<section class="gs__section gs__section--new" data-gs-new hidden>
+				<span class="gs__label">新建相册</span>
+				<div class="gs__grid2">
+					<label class="gs__field"><span>id（英文，同目录名）</span><input data-gs-new-id type="text" placeholder="my-album" /></label>
+					<label class="gs__field"><span>名称</span><input data-gs-new-name type="text" placeholder="新相册" /></label>
+				</div>
+				<button type="button" class="gs__btn" data-gs-create>创建相册</button>
 			</section>
 
 			<section class="gs__section" data-gs-meta>
@@ -47,7 +109,10 @@ if (!isDev) return;
 					<label class="gs__field"><span>标签（逗号分隔）</span><input data-gs-tags type="text" /></label>
 				</div>
 				<label class="gs__field"><span>描述</span><textarea data-gs-desc rows="2"></textarea></label>
-				<button type="button" class="gs__btn gs__btn--primary" data-gs-save>保存信息</button>
+				<div class="gs__row">
+					<span class="gs__hint">保存后刷新可见</span>
+					<button type="button" class="gs__btn gs__btn--primary" data-gs-save>保存信息</button>
+				</div>
 			</section>
 
 			<section class="gs__section">
@@ -58,17 +123,8 @@ if (!isDev) return;
 						<span>上传图片</span>
 					</label>
 				</div>
-				<p class="gs__hint" data-gs-upload-hint>支持拖拽到下方区域，自动转成 webp。</p>
 				<div class="gs__photos" data-gs-photos></div>
-			</section>
-
-			<section class="gs__section gs__section--new">
-				<span class="gs__label">新建相册</span>
-				<div class="gs__grid2">
-					<label class="gs__field"><span>id（英文）</span><input data-gs-new-id type="text" placeholder="my-album" /></label>
-					<label class="gs__field"><span>名称</span><input data-gs-new-name type="text" placeholder="新相册" /></label>
-				</div>
-				<button type="button" class="gs__btn" data-gs-create>创建</button>
+				<div class="gs__drop" data-gs-drop>把图片拖到面板任意位置即可上传</div>
 			</section>
 		</div>
 
@@ -80,29 +136,19 @@ if (!isDev) return;
     Swup 换页插入的新节点不会重跑，工作台按钮就会点不动。 */}
 <script is:inline>
 	(() => {
+		// Swup 换页时本脚本会被 @swup/scripts-plugin 重跑一次，这里做单例守卫：
+		// 第一次建好工作台后就一直保留在 body 尾部（它是固定层，跨页可用）。
+		if (window.__galleryStudioReady) return;
 		const root = document.querySelector("[data-gallery-studio]");
 		if (!(root instanceof HTMLElement)) return;
+		window.__galleryStudioReady = true;
 
-		// 把整层搬到 body：相册卡片有 overflow:hidden，内容区还带入场动画的
-		// transform，留在里面会被裁剪，也会被侧栏卡片盖住。
+		// 防御：万一出现重复节点，只留第一个
 		document.querySelectorAll("[data-gallery-studio]").forEach((el) => {
 			if (el !== root) el.remove();
 		});
+		// 相册卡片有 overflow:hidden，内容区还带入场 transform，留在里面会被裁剪
 		if (root.parentElement !== document.body) document.body.appendChild(root);
-
-		// 离开相册页时把这一层带走（节点已在 body，不在 swup 容器里，不会被自动移除）
-		if (!window.__gsPathGuard) {
-			window.__gsPathGuard = true;
-			const cleanup = () => {
-				if (!/^\/gallery(\/|$)/.test(location.pathname)) {
-					document.querySelectorAll("[data-gallery-studio]").forEach((el) => el.remove());
-				}
-			};
-			["swup:page:view", "swup:content:replace", "astro:page-load"].forEach((name) => {
-				document.addEventListener(name, () => window.setTimeout(cleanup, 60));
-			});
-			window.addEventListener("popstate", cleanup);
-		}
 
 		const $ = (selector) => root.querySelector(selector);
 		const toggle = $("[data-gs-toggle]");
@@ -113,30 +159,76 @@ if (!isDev) return;
 		const countEl = $("[data-gs-count]");
 		const pathEl = $("[data-gs-path]");
 		const fileInput = $("[data-gs-file]");
+		const albumHead = $("[data-gs-album-head]");
+		const guideEl = $("[data-gs-guide]");
+		const newBox = $("[data-gs-new]");
 
+		const GUIDE_KEY = "firefly.gallery-studio.guide.v1";
 		let albums = [];
 		let current = null;
+		let uploading = false;
+
+		let guideSeen = false;
+		try {
+			guideSeen = window.localStorage.getItem(GUIDE_KEY) === "off";
+		} catch {
+			/* 隐私模式下 localStorage 可能不可用 */
+		}
+		if (guideSeen && guideEl) guideEl.hidden = true;
 
 		const status = (text, kind = "") => {
 			if (!statusEl) return;
 			statusEl.textContent = text;
 			statusEl.dataset.kind = kind;
-			if (!text) return;
 			window.clearTimeout(status._timer);
+			if (!text) return;
 			status._timer = window.setTimeout(() => {
 				statusEl.textContent = "";
-			}, 3200);
+				statusEl.dataset.kind = "";
+			}, 4200);
 		};
 
 		const api = async (action, options = {}) => {
 			const response = await fetch(`/__gallery/${action}`, options);
 			const data = await response.json().catch(() => ({}));
-			if (!response.ok) throw new Error(data.error || `请求失败 (${response.status})`);
+			if (!response.ok) {
+				throw new Error(data.error || `请求失败 (${response.status})，确认用 npm run dev 启动`);
+			}
 			return data;
 		};
 
+		// 当前地址是 /gallery/<id>/ 时，优先选中这张相册
+		const pathAlbumId = () => {
+			const matched = location.pathname.match(/\/gallery\/([^/]+)\/?$/);
+			if (!matched) return null;
+			const id = decodeURIComponent(matched[1]);
+			return id === "index" ? null : id;
+		};
+
+		const renderHead = () => {
+			if (!albumHead) return;
+			if (!current) {
+				albumHead.innerHTML = `<p class="gs__hint">还没有相册，点右上「＋ 新建」创建一个</p>`;
+				return;
+			}
+			const cover = current.cover || current.photos[0]?.url || "";
+			albumHead.innerHTML = `
+				<div class="gs__album-cover">${cover ? `<img src="${cover}" alt="" />` : ""}</div>
+				<div class="gs__album-info">
+					<strong>${current.name}</strong>
+					<small>${current.id} · ${current.photos.length} 张</small>
+				</div>`;
+		};
+
+		const clearForm = () => {
+			["[data-gs-name]", "[data-gs-date]", "[data-gs-location]", "[data-gs-tags]", "[data-gs-desc]"].forEach((selector) => {
+				const field = $(selector);
+				if (field) field.value = "";
+			});
+		};
+
 		const fillForm = () => {
-			if (!current) return;
+			if (!current) return clearForm();
 			$("[data-gs-name]").value = current.name || "";
 			$("[data-gs-date]").value = current.date || "";
 			$("[data-gs-location]").value = current.location || "";
@@ -155,10 +247,11 @@ if (!isDev) return;
 			photosEl.innerHTML = current.photos
 				.map((photo) => {
 					const isCover = (current.cover || "").endsWith(`/${photo.file}`);
-					return `<figure class="gs__photo${isCover ? " is-cover" : ""}" data-file="${photo.file}">
+					return `<figure class="gs__photo${isCover ? " is-cover" : ""}">
+						${isCover ? '<span class="gs__badge">封面</span>' : ""}
 						<img src="${photo.url}" alt="" loading="lazy" />
 						<figcaption>
-							<button type="button" class="gs__mini" data-gs-cover="${photo.file}">${isCover ? "封面" : "设为封面"}</button>
+							<button type="button" class="gs__mini" data-gs-cover="${photo.file}">${isCover ? "已是封面" : "设为封面"}</button>
 							<button type="button" class="gs__mini gs__mini--danger" data-gs-del="${photo.file}" aria-label="删除 ${photo.file}">删除</button>
 						</figcaption>
 					</figure>`;
@@ -177,6 +270,7 @@ if (!isDev) return;
 		const select = (id) => {
 			current = albums.find((album) => album.id === id) || albums[0] || null;
 			if (current && albumSelect) albumSelect.value = current.id;
+			renderHead();
 			fillForm();
 			renderPhotos();
 		};
@@ -185,151 +279,218 @@ if (!isDev) return;
 			const data = await api("list");
 			albums = data.albums || [];
 			renderAlbums();
-			select(keepId || current?.id);
+			select(keepId || pathAlbumId() || current?.id);
 		};
 
 		const upload = async (files) => {
-			if (!current || !files?.length) return;
-			for (const file of files) {
-				const name = file.name.replace(/\.[^.]+$/, "");
-				status(`正在上传 ${file.name} …`);
-				try {
+			if (!current || !files?.length || uploading) return;
+			uploading = true;
+			root.classList.add("is-busy");
+			try {
+				for (const file of files) {
+					const name = file.name.replace(/\.[^.]+$/, "");
+					status(`正在上传 ${file.name}（${files.indexOf(file) + 1}/${files.length}）…`);
 					await api(`upload?album=${encodeURIComponent(current.id)}&name=${encodeURIComponent(name)}`, {
 						method: "POST",
 						headers: { "Content-Type": file.type || "application/octet-stream" },
 						body: file,
 					});
-				} catch (error) {
-					status(`上传失败：${error.message}`, "error");
-					return;
 				}
+				status(`已上传 ${files.length} 张，刷新页面即可看到`, "ok");
+				await load(current.id);
+			} catch (error) {
+				status(`上传失败：${error.message}`, "error");
+			} finally {
+				uploading = false;
+				root.classList.remove("is-busy");
 			}
-			status(`已上传 ${files.length} 张，刷新页面即可看到`, "ok");
-			await load(current.id);
 		};
 
-		const bind = () => {
-			const setPanel = (open) => {
-				if (!panel) return;
-				panel.hidden = !open;
-				toggle?.setAttribute("aria-expanded", String(open));
-				if (open) load().catch((error) => status(error.message, "error"));
-			};
+		const open = async (albumHint) => {
+			root.classList.add("is-open");
+			if (panel) panel.hidden = false;
+			toggle?.setAttribute("aria-expanded", "true");
+			try {
+				await load(albumHint || pathAlbumId() || current?.id);
+			} catch (error) {
+				status(error.message, "error");
+			}
+		};
 
-			toggle?.addEventListener("click", () => setPanel(panel.hidden));
+		const close = () => {
+			root.classList.remove("is-open");
+			if (panel) panel.hidden = true;
+			toggle?.setAttribute("aria-expanded", "false");
+		};
 
-			// 页面里的「相册工作台」入口（页头按钮等）也能拉起面板
-			if (!window.__gsOpenBound) {
-				window.__gsOpenBound = true;
-				document.addEventListener("click", (event) => {
-					const opener = event.target.closest?.("[data-gs-open]");
-					if (!opener) return;
-					event.preventDefault();
-					const panelEl = document.querySelector("[data-gs-panel]");
-					if (panelEl) panelEl.hidden = false;
-					document
-						.querySelector("[data-gs-toggle]")
-						?.setAttribute("aria-expanded", "true");
-					load().catch((error) => {
-						const s = document.querySelector("[data-gs-status]");
-						if (s) s.textContent = error.message;
-					});
+		// 页内任何 data-gs-open 都能拉起面板（相册列表页头、详情页「编辑此相册」）
+		document.addEventListener("click", (event) => {
+			const opener = event.target.closest?.("[data-gs-open]");
+			if (!opener) return;
+			event.preventDefault();
+			open(opener.getAttribute("data-gs-album") || undefined);
+		});
+
+		toggle?.addEventListener("click", () => open());
+		$("[data-gs-close]")?.addEventListener("click", close);
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && panel && !panel.hidden) close();
+		});
+
+		$("[data-gs-guide-ok]")?.addEventListener("click", () => {
+			if (guideEl) guideEl.hidden = true;
+			try {
+				window.localStorage.setItem(GUIDE_KEY, "off");
+			} catch {
+				/* ignore */
+			}
+		});
+
+		$("[data-gs-reload]")?.addEventListener("click", () => {
+			load().catch((error) => status(error.message, "error"));
+		});
+		$("[data-gs-new-toggle]")?.addEventListener("click", () => {
+			if (!newBox) return;
+			newBox.hidden = !newBox.hidden;
+			if (!newBox.hidden) $("[data-gs-new-id]")?.focus();
+		});
+		albumSelect?.addEventListener("change", () => select(albumSelect.value));
+
+		$("[data-gs-save]")?.addEventListener("click", async () => {
+			if (!current) return status("先选一个相册", "error");
+			try {
+				await api("meta", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({
+						album: current.id,
+						name: $("[data-gs-name]").value,
+						date: $("[data-gs-date]").value,
+						location: $("[data-gs-location]").value,
+						description: $("[data-gs-desc]").value,
+						tags: $("[data-gs-tags]").value
+							.split(/[,，]/)
+							.map((tag) => tag.trim())
+							.filter(Boolean),
+					}),
 				});
+				status("已保存，刷新页面生效", "ok");
+				await load(current.id);
+			} catch (error) {
+				status(error.message, "error");
 			}
-			$("[data-gs-close]")?.addEventListener("click", () => {
-				panel.hidden = true;
-				toggle?.setAttribute("aria-expanded", "false");
-			});
-			$("[data-gs-reload]")?.addEventListener("click", () => load().catch((error) => status(error.message, "error")));
-			albumSelect?.addEventListener("change", () => select(albumSelect.value));
+		});
 
-			$("[data-gs-save]")?.addEventListener("click", async () => {
-				if (!current) return;
-				try {
-					await api("meta", {
+		$("[data-gs-delete-album]")?.addEventListener("click", async () => {
+			if (!current) return status("先选一个相册", "error");
+			if (current.photos.length) {
+				return status(`还剩 ${current.photos.length} 张图，先逐张删除再删相册`, "error");
+			}
+			if (!window.confirm(`删除空相册「${current.name}」（目录也会被移除）？`)) return;
+			try {
+				await api("delete-album", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ album: current.id }),
+				});
+				status("相册已删除", "ok");
+				current = null;
+				await load();
+			} catch (error) {
+				status(error.message, "error");
+			}
+		});
+
+		fileInput?.addEventListener("change", () => {
+			upload([...fileInput.files]);
+			fileInput.value = "";
+		});
+
+		photosEl?.addEventListener("click", async (event) => {
+			const target = event.target.closest("button");
+			if (!target || !current) return;
+			const cover = target.getAttribute("data-gs-cover");
+			const del = target.getAttribute("data-gs-del");
+			try {
+				if (cover) {
+					await api("cover", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({
-							album: current.id,
-							name: $("[data-gs-name]").value,
-							date: $("[data-gs-date]").value,
-							location: $("[data-gs-location]").value,
-							description: $("[data-gs-desc]").value,
-							tags: $("[data-gs-tags]").value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean),
-						}),
+						body: JSON.stringify({ album: current.id, file: cover }),
 					});
-					status("已保存，刷新页面生效", "ok");
+					status("封面已更新", "ok");
 					await load(current.id);
-				} catch (error) {
-					status(error.message, "error");
-				}
-			});
-
-			fileInput?.addEventListener("change", () => {
-				upload([...fileInput.files]);
-				fileInput.value = "";
-			});
-
-			photosEl?.addEventListener("click", async (event) => {
-				const target = event.target.closest("button");
-				if (!target || !current) return;
-				const cover = target.getAttribute("data-gs-cover");
-				const del = target.getAttribute("data-gs-del");
-				try {
-					if (cover) {
-						await api("cover", {
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({ album: current.id, file: cover }),
-						});
-						status("封面已更新", "ok");
-						await load(current.id);
-					} else if (del) {
-						if (!window.confirm(`确认从磁盘删除 ${del}？`)) return;
-						await api("delete", {
-							method: "POST",
-							headers: { "Content-Type": "application/json" },
-							body: JSON.stringify({ album: current.id, file: del }),
-						});
-						status("已删除", "ok");
-						await load(current.id);
-					}
-				} catch (error) {
-					status(error.message, "error");
-				}
-			});
-
-			$("[data-gs-create]")?.addEventListener("click", async () => {
-				const id = $("[data-gs-new-id]").value.trim();
-				const name = $("[data-gs-new-name]").value.trim();
-				if (!id) return status("先填一个英文 id", "error");
-				try {
-					await api("album", {
+				} else if (del) {
+					if (!window.confirm(`确认从磁盘删除 ${del}？`)) return;
+					await api("delete", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
-						body: JSON.stringify({ id, name: name || id }),
+						body: JSON.stringify({ album: current.id, file: del }),
 					});
-					status("相册已创建", "ok");
-					await load(id);
-				} catch (error) {
-					status(error.message, "error");
+					status("已删除", "ok");
+					await load(current.id);
 				}
-			});
+			} catch (error) {
+				status(error.message, "error");
+			}
+		});
 
-			// 拖拽上传
-			panel?.addEventListener("dragover", (event) => {
-				event.preventDefault();
-				panel.classList.add("is-dragover");
-			});
-			panel?.addEventListener("dragleave", () => panel.classList.remove("is-dragover"));
-			panel?.addEventListener("drop", (event) => {
-				event.preventDefault();
-				panel.classList.remove("is-dragover");
-				const files = [...(event.dataTransfer?.files || [])].filter((file) => file.type.startsWith("image/"));
-				if (files.length) upload(files);
-			});
+		$("[data-gs-create]")?.addEventListener("click", async () => {
+			const id = $("[data-gs-new-id]").value.trim();
+			const name = $("[data-gs-new-name]").value.trim();
+			if (!id) return status("先填一个英文 id", "error");
+			try {
+				await api("album", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ id, name: name || id }),
+				});
+				status("相册已创建", "ok");
+				if (newBox) newBox.hidden = true;
+				$("[data-gs-new-id]").value = "";
+				$("[data-gs-new-name]").value = "";
+				await load(id);
+			} catch (error) {
+				status(error.message, "error");
+			}
+		});
+
+		// 拖拽上传：整个面板都是投放区
+		let dragDepth = 0;
+		panel?.addEventListener("dragenter", (event) => {
+			event.preventDefault();
+			dragDepth += 1;
+			panel.classList.add("is-dragover");
+		});
+		panel?.addEventListener("dragover", (event) => event.preventDefault());
+		panel?.addEventListener("dragleave", () => {
+			dragDepth = Math.max(0, dragDepth - 1);
+			if (dragDepth === 0) panel.classList.remove("is-dragover");
+		});
+		panel?.addEventListener("drop", (event) => {
+			event.preventDefault();
+			dragDepth = 0;
+			panel.classList.remove("is-dragover");
+			const files = [...(event.dataTransfer?.files || [])].filter((file) => file.type.startsWith("image/"));
+			if (files.length) upload(files);
+			else status("只支持图片文件", "error");
+		});
+
+		// 切页后如果动的还是相册相关页面，跟着地址自动换选中的相册
+		const syncPath = () => {
+			if (!panel || panel.hidden) return;
+			const id = pathAlbumId();
+			if (id && id !== current?.id && albums.some((album) => album.id === id)) select(id);
 		};
+		["swup:page:view", "astro:page-load"].forEach((name) => {
+			document.addEventListener(name, () => window.setTimeout(syncPath, 80));
+		});
+		window.addEventListener("popstate", syncPath);
 
-		bind();
+		// 首次出现时给个轻微提示动画，让人注意到右下角有这个入口
+		if (!guideSeen) {
+			root.classList.add("is-hint");
+			window.setTimeout(() => root.classList.remove("is-hint"), 6000);
+		}
 	})();
 </script>

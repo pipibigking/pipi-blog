@@ -272,32 +272,46 @@ const mobileStickerKeys = [
 		// 卡片在手机端是 top:52% + translate(-50%,-50%)，
 		// 视觉底部 = 0.52H + 卡片高度/2。用 offsetHeight（不受入场动画 transform 影响）
 		// 反算落点，视口怎么变都不会再压住「屁屁大王」那张资料卡。
-		const layoutMobileStickerRow = (decor, keys, topPx, wallpaperRect) => {
+		// 读写分离：先一次性读齐 14 个立绘的尺寸，再统一写 style。
+		// 旧版是「读一个 → 写一个」交替，每个 sticker 都会触发一次强制同步布局，
+		// 手机上集中重排时会明显掉帧。
+		const layoutMobileStickerRow = (decor, keys, topPx, containerWidth) => {
+			const items = [];
 			let maxHeight = 0;
 			keys.forEach((key, colIndex) => {
 				const sticker = decor.querySelector(
 					`.home-wallpaper-sticker--${key}[data-home-wallpaper-mobile="true"]`,
 				);
 				if (!sticker) return;
-
 				// 用 offsetWidth（不含 transform 缩放）算中心偏移，避免动画期间抖动
-				const stickerWidthPct =
-					(sticker.offsetWidth / wallpaperRect.width) * 100;
-				const centerPct = 4 + (colIndex + 0.5) * (92 / keys.length);
+				const width = sticker.offsetWidth;
+				const height = sticker.offsetHeight;
+				if (height > maxHeight) maxHeight = height;
+				items.push({ sticker, colIndex, width });
+			});
 
+			items.forEach(({ sticker, colIndex, width }) => {
+				const stickerWidthPct = (width / containerWidth) * 100;
+				const centerPct = 4 + (colIndex + 0.5) * (92 / keys.length);
 				sticker.style.inset = "auto";
 				sticker.style.left = `${centerPct - stickerWidthPct / 2}%`;
 				sticker.style.top = `${topPx}px`;
 				sticker.style.right = "auto";
 				sticker.style.bottom = "auto";
-
-				if (sticker.offsetHeight > maxHeight) maxHeight = sticker.offsetHeight;
 			});
 			return maxHeight;
 		};
 
+		// 手机横屏时视口宽 800+，会掉出「宽度 ≤767」的移动断点，
+		// 于是立绘退回桌面那套「悬浮在壁纸中央」的坐标——在只有 390 高的
+		// 横屏里正好压在顶部媒体带上，把沉浸观看按钮整块盖住、点不动。
+		// 所以「矮屏横屏」也要走移动端那套落点算法。
+		const mobileLayoutQuery = window.matchMedia(
+			"(max-width: 767px), (orientation: landscape) and (max-height: 520px)",
+		);
+
 		const arrangeMobileStickers = (decor) => {
-			if (!window.matchMedia("(max-width: 767px)").matches) return;
+			if (!mobileLayoutQuery.matches) return;
 
 			const wallpaper = decor.closest("#wallpaper-wrapper") || decor;
 			const wallpaperRect = wallpaper.getBoundingClientRect();
@@ -309,12 +323,21 @@ const mobileStickerKeys = [
 			const cardBottom = hasCard
 				? height * 0.52 + card.offsetHeight / 2
 				: 0;
+			// 媒体带底部：立绘无论怎么排都不能越过这条线，
+			// 否则会盖住首屏视频卡片和右下角的沉浸观看入口。
+			const bandEl =
+				wallpaper.querySelector("#bg-player-overlay") ||
+				wallpaper.querySelector("#banner-images-container");
+			const bandBottom = bandEl
+				? bandEl.getBoundingClientRect().bottom - wallpaperRect.top
+				: 0;
 			const cardGap = 16; // 立绘与卡片之间的呼吸间距
 			const rowGap = 8;
 			const bottomLimit = height - 10;
 
 			let firstTop = Math.max(
 				(hasCard ? cardBottom + cardGap : 0),
+				bandBottom + 12,
 				(mobileRowFallback[0] / 100) * height,
 			);
 
@@ -322,14 +345,14 @@ const mobileStickerKeys = [
 				decor,
 				mobileStickerRows[0],
 				firstTop,
-				wallpaperRect,
+				wallpaperRect.width,
 			);
 			const secondTop = firstTop + row1Height + rowGap;
 			const row2Height = layoutMobileStickerRow(
 				decor,
 				mobileStickerRows[1],
 				secondTop,
-				wallpaperRect,
+				wallpaperRect.width,
 			);
 
 			// 底部放不下时整体回收，但仍不低于卡片底部
@@ -338,24 +361,25 @@ const mobileStickerKeys = [
 
 			firstTop = Math.max(
 				hasCard ? cardBottom + cardGap * 0.7 : 0,
+				bandBottom + 12,
 				firstTop - overflow,
 			);
 			const settledRow1 = layoutMobileStickerRow(
 				decor,
 				mobileStickerRows[0],
 				firstTop,
-				wallpaperRect,
+				wallpaperRect.width,
 			);
 			layoutMobileStickerRow(
 				decor,
 				mobileStickerRows[1],
 				firstTop + settledRow1 + rowGap,
-				wallpaperRect,
+				wallpaperRect.width,
 			);
 		};
 
 		const restoreDesktopStickerPositions = (decor) => {
-			if (window.matchMedia("(max-width: 767px)").matches) return;
+			if (mobileLayoutQuery.matches) return;
 			decor
 				.querySelectorAll("[data-home-wallpaper-initial-style]")
 				.forEach((sticker) => {
@@ -367,7 +391,7 @@ const mobileStickerKeys = [
 		};
 
 		const bindMobileStickerLayout = (decor) => {
-			const mediaQuery = window.matchMedia("(max-width: 767px)");
+			const mediaQuery = mobileLayoutQuery;
 			const applyLayout = () => {
 				if (mediaQuery.matches) {
 					window.requestAnimationFrame(() => arrangeMobileStickers(decor));
@@ -383,14 +407,46 @@ const mobileStickerKeys = [
 			if (decor.dataset.mobileResizeBound !== "true") {
 				decor.dataset.mobileResizeBound = "true";
 				let resizeTimer = 0;
-				window.addEventListener("resize", () => {
+				let lastWidth = window.innerWidth;
+				let lastHeight = window.innerHeight;
+
+				// 滚动中不重排：立绘只在首屏，滚动时本来就在视口上方，
+				// 这时改 top 只会让画面「顿一下」，属于纯粹的浪费。
+				const schedule = () => {
+					if (window.scrollY > 4) return;
 					window.clearTimeout(resizeTimer);
-					resizeTimer = window.setTimeout(applyLayout, 160);
+					resizeTimer = window.setTimeout(() => {
+						if (window.scrollY > 4) return;
+						applyLayout();
+					}, 180);
+				};
+
+				window.addEventListener("resize", () => {
+					const width = window.innerWidth;
+					const height = window.innerHeight;
+					// 手机浏览器滚动时地址栏收起/展开只改高度（常见 40~120px）。
+					// 照着高度重排会让两行立绘在滚动过程中被反复改写 top，
+					// 表现就是「一阵一阵的卡顿偏移」——所以：
+					// 只有宽度变化（横竖屏切换）或高度剧变（分屏 / 软键盘）才重排。
+					const widthChanged = width !== lastWidth;
+					const heightJumped = Math.abs(height - lastHeight) >= 160;
+					lastWidth = width;
+					lastHeight = height;
+					if (!widthChanged && !heightJumped) return;
+					schedule();
 				});
-				window.addEventListener("load", applyLayout);
-				window.addEventListener("home-portfolio-intro-complete", applyLayout, {
+				window.addEventListener("load", schedule);
+				window.addEventListener("home-portfolio-intro-complete", schedule, {
 					once: true,
 				});
+				// 回到顶部时补一次校准（地址栏已恢复，尺寸需要重新贴合）
+				window.addEventListener(
+					"scroll",
+					() => {
+						if (window.scrollY === 0) schedule();
+					},
+					{ passive: true },
+				);
 			}
 		};
 

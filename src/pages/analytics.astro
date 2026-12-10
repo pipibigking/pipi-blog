@@ -36,6 +36,9 @@ const summaryArt = {
     data-ready={hasPublicStats ? "true" : "false"}
   >
     <!-- ================= Hero ================= -->
+    <!-- 外层容器只为容器查询服务：卡片宽度受侧栏挤压，和视口宽度不成线性关系，
+        「图带式布局」必须按卡片自身宽度切换，不能按视口断点。 -->
+    <div class="an-hero-shell">
     <header class="an-hero card-base onload-animation">
       <div class="an-hero__grid">
         <div class="an-hero__copy">
@@ -77,6 +80,7 @@ const summaryArt = {
         <span>MEASURE WHAT MATTERS</span>
       </div>
     </header>
+    </div>
 
     <!-- ================= 概览四卡 ================= -->
     <section class="an-summary" aria-label="站点概览">

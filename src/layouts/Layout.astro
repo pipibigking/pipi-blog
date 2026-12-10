@@ -14,6 +14,7 @@ import VolumeChannel from "@components/features/VolumeChannel.astro";
 import WalineManager from "@components/features/WalineManager.astro";
 import WelcomeToast from "@components/features/WelcomeToast.astro";
 import ConfigCarrier from "@components/layout/ConfigCarrier.astro";
+import GalleryStudio from "@components/pages/gallery/GalleryStudio.astro";
 
 import {
 	analyticsConfig,
@@ -44,8 +45,8 @@ import "@/styles/analytics.css";
 import "@/styles/page-specific.css";
 // 工具 / 追番 / 404 / 打赏的页面级样式同样必须全局化（原因同上）。
 import "@/styles/page-extra.css";
-// 相册工作台的样式（仅 dev 会出现界面，样式常驻不影响线上）
-import "@/styles/gallery-studio.css";
+// 相册工作台的样式由组件自己以字符串形式带入（见 GalleryStudio.astro），
+// 这里不再静态 import，避免构建产物里残留这段样式。
 import "@/styles/variables.styl";
 import "@/styles/markdown-extend.styl";
 import "@/styles/mouse.css";
@@ -680,6 +681,8 @@ const canonicalUrl = new URL(
     <FancyboxManager />
     <ChangelogManager />
     <WalineManager />
+    <!-- 相册工作台：仅本地 dev 渲染，全站悬浮在右下角 -->
+    <GalleryStudio />
     <!-- 全局沉浸式影院播放器：首页背景视频与文章内嵌视频共用 -->
     <ImmersiveVideoPlayer />
   </body>

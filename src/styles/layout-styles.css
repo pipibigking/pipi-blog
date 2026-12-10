@@ -876,6 +876,20 @@ html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.
      * 显示（带内已有 <img>/<video> 渲染），下方露出页面底色 */
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen {
         background-image: none !important;
+        /* 媒体带的统一高度：竖屏时就是 16:9（100vw*9/16），
+         * 横屏时手机屏高只有 390 左右，纯按 16:9 算会得到 475px —— 整块
+         * 溢出屏外，沉浸观看按钮被顶到看不见的地方。所以再和「屏高减去
+         * 头图上下留白」取小值。
+         * svh 才是「地址栏展开时」的真实可视高度，但 iOS 15.3 / Chrome 107
+         * 及更早不支持；这里用 @supports 分档而不是写两条同名声明——构建时
+         * 的压缩器会把后一条之外的重复声明直接删掉，兜底就没了。 */
+        --band-h: min(calc(100vw * 9 / 16), calc(100vh - 4.5rem - 8px - 1rem));
+    }
+
+    @supports (height: 100svh) {
+        html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen {
+            --band-h: min(calc(100vw * 9 / 16), calc(100svh - 4.5rem - 8px - 1rem));
+        }
     }
 
     /* 媒体带：导航栏下方 8px 处开始，左右各留 8px 圆角卡片带，比例锁定 16:9
@@ -889,8 +903,8 @@ html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.
         position: absolute !important;
         inset: calc(4.5rem + 8px) 8px auto 8px !important;
         width: auto !important;
-        height: auto !important;
-        aspect-ratio: 16 / 9 !important;
+        height: var(--band-h, calc(100vw * 9 / 16)) !important;
+        aspect-ratio: auto !important;
     }
 
     /* 左右切换按钮容器压过可拖拽贴纸（贴纸 zIndex=8），避免贴纸落在
@@ -913,8 +927,44 @@ html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.
      * 带底 = 4.5rem + 8px + 100vw*9/16，wrapper 高 100vh，用 bottom 反推 */
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen #bg-player-info {
         top: auto !important;
-        bottom: calc(100vh - 4.5rem - 8px - 100vw * 9 / 16 + 0.7rem) !important;
+        bottom: calc(100vh - 4.5rem - 8px - var(--band-h, calc(100vw * 9 / 16)) + 0.7rem) !important;
         left: 1.4rem !important;
+    }
+
+    /* 沉浸观看入口：贴在媒体带右下角。
+     * 旧版只有 Tailwind 的 bottom-4/right-4，而 #bg-player 本身没有定位，
+     * 按钮实际是相对整张 wallpaper 定位的——手机上直接落到屏幕最底部，
+     * 被音乐条/浮动控件盖住，看上去就像「首屏没有这个按钮」。
+     * 这里用 top 从视口顶部正推（带底 = 4.5rem + 8px + 100vw*9/16），
+     * 不用 100vh 反推，以免 iOS 地址栏让 100vh 大于实际视口时按钮漂进画面。
+     * 触控目标做到 44px 高，实底 + 去毛玻璃，避免叠层模糊拖慢 hit-test。 */
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen #bg-theater-btn {
+        /* 用 px 而非 rem：本站根字号是 14px，2.75rem 只有 38.5px，
+         * 达不到 44px 的移动端最小触控目标。 */
+        top: calc(4.5rem + 8px + var(--band-h, calc(100vw * 9 / 16)) - 44px - 9px) !important;
+        bottom: auto !important;
+        right: 1.4rem !important;
+        /* 壁纸层整层是 pointer-events:none（让页面内容可点），
+         * 按钮必须显式打开，否则点击直接穿透——这就是「按钮在但点不动」 */
+        pointer-events: auto !important;
+        /* 立绘贴纸的 zIndex 是 8、左右切换按钮用 30 压它；
+         * 入口按钮同理，必须高于贴纸，否则贴纸落在按钮上时点按被吞。 */
+        z-index: 31 !important;
+        height: 44px !important;
+        padding: 0 0.9rem !important;
+        background: rgba(15, 18, 26, 0.62) !important;
+        border: 1px solid rgba(255, 255, 255, 0.42) !important;
+        color: #fff !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        transition: transform 120ms ease, background-color 120ms ease;
+    }
+    html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen #bg-theater-btn:active {
+        transform: scale(0.94);
+        background: rgba(15, 18, 26, 0.82) !important;
     }
 
     /* 左右切换按钮：48px 大触控目标、实底高对比、去掉 backdrop-blur
@@ -950,7 +1000,7 @@ html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.
      * 加上 rgba(22,26,38,.44) + blur 在深色视频上糊成脏灰色 —— 首屏很难看。
      * 新版：奶油实底纸片、深色文字、社交图标收进卡片、内容纵向留白。 */
     html[data-wallpaper-mode="fullscreen"] #wallpaper-wrapper.wallpaper-fullscreen .home-wallpaper-card {
-        top: calc(4.5rem + 8px + 100vw * 9 / 16 + 1rem) !important;
+        top: calc(4.5rem + 8px + var(--band-h, calc(100vw * 9 / 16)) + 1rem) !important;
         transform: translate(-50%, 0) !important;
         padding: 1.6rem 1.15rem 1.25rem !important;
         color: #2a2430 !important;
@@ -1058,4 +1108,18 @@ html[data-wallpaper-mode="fullscreen"] body:not(.wallpaper-initialized) .w-full.
         touch-action: manipulation;
         -webkit-tap-highlight-color: transparent;
     }
+}
+
+/* 沉浸观看入口的命中修正（桌面 / 手机通用）
+ * --------------------------------------------------------------------------
+ * #wallpaper-wrapper 与 #bg-player 整层是 pointer-events:none，目的是让壁纸
+ * 不挡住页面内容。但 #bg-theater-btn 是真实按钮，继承 none 后点击会直接穿透，
+ * 表现就是「按钮明明在那里，点了没反应」。这里显式把它拉回可命中，
+ * 左右切换按钮同理（它们靠 Tailwind 的 pointer-events-auto 生效，一并兜底）。 */
+#wallpaper-wrapper #bg-theater-btn,
+#wallpaper-wrapper #bg-side-prev-btn,
+#wallpaper-wrapper #bg-side-next-btn {
+	pointer-events: auto !important;
+	touch-action: manipulation;
+	-webkit-tap-highlight-color: transparent;
 }

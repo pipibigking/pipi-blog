@@ -70,11 +70,12 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 			</div>
 
 			<!-- 沉浸观看入口（右下）：与左侧角标对称，位置固定在视频右下角，
-			     不再挤在角标右边，视觉上更像一个独立的「进入影院」动作。 -->
+			     不再挤在角标右边，视觉上更像一个独立的「进入影院」动作。
+			     手机端的实际定位由 layout-styles.css 的媒体查询接管。 -->
 			<button
 				id="bg-theater-btn"
 				type="button"
-				class="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 rounded-full bg-black/45 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all duration-200 hover:bg-black/60 active:scale-95 cursor-pointer"
+				class="absolute bottom-4 right-4 z-20 flex items-center gap-1.5 whitespace-nowrap rounded-full bg-black/45 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all duration-200 hover:bg-black/60 active:scale-95 cursor-pointer touch-manipulation"
 				title="沉浸观看"
 				aria-label="沉浸观看"
 			>
@@ -197,13 +198,9 @@ const tLoadError = i18n(I18nKey.videoLoadError);
 				// 隐藏时同时收起可见性，避免「透明但仍可点击」的幽灵按钮
 				info.style.visibility = isPlaying ? "visible" : "hidden";
 			}
-			// 右下角的沉浸观看入口跟随同一套显隐逻辑
-			var theater = document.getElementById("bg-theater-btn");
-			if (theater) {
-				theater.style.opacity = isPlaying ? "1" : "0";
-				theater.style.visibility = isPlaying ? "visible" : "hidden";
-				theater.style.pointerEvents = isPlaying ? "auto" : "none";
-			}
+			// 右下角的沉浸观看入口：它是「入口」而不是「播放控件」，
+			// 暂停时也要一直可点（首屏没点播放就找不到影院按钮是旧版的坑），
+			// 因此不跟随 isPlaying 隐藏，位置由 CSS 定位到媒体带右下角。
 			emitState();
 		}
 

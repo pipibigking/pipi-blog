@@ -203,11 +203,14 @@
 		min-width: 0;
 		padding: 0.4rem 0.95rem 0.4rem 0.45rem;
 		border-radius: 999px;
-		background: rgb(255 255 255 / 0.12);
-		border: 1px solid rgb(255 255 255 / 0.16);
-		backdrop-filter: blur(16px);
-		-webkit-backdrop-filter: blur(16px);
+		/* 深色底而不是浅色磨砂：横屏时这两块是叠在画面上的，
+		 * 亮画面（比如逆光云层）里白字浅底几乎读不出来。 */
+		background: rgb(10 12 20 / 0.58);
+		border: 1px solid rgb(255 255 255 / 0.2);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
 		color: #fff;
+		text-shadow: 0 1px 2px rgb(0 0 0 / 0.35);
 	}
 
 	.pipi-theater__badge {
@@ -237,10 +240,10 @@
 		display: grid;
 		place-items: center;
 		border-radius: 999px;
-		border: 1px solid rgb(255 255 255 / 0.18);
-		background: rgb(255 255 255 / 0.12);
-		backdrop-filter: blur(16px);
-		-webkit-backdrop-filter: blur(16px);
+		border: 1px solid rgb(255 255 255 / 0.22);
+		background: rgb(10 12 20 / 0.58);
+		backdrop-filter: blur(14px);
+		-webkit-backdrop-filter: blur(14px);
 		color: #fff;
 		cursor: pointer;
 		transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease;
@@ -364,10 +367,10 @@
 		bottom: clamp(0.6rem, 2vw, 1.4rem);
 		padding: 0.7rem 1rem 0.8rem;
 		border-radius: 1.6rem;
-		background: rgb(18 20 34 / 0.62);
+		background: rgb(18 20 34 / 0.72);
 		border: 1px solid rgb(255 255 255 / 0.14);
-		backdrop-filter: blur(20px) saturate(1.3);
-		-webkit-backdrop-filter: blur(20px) saturate(1.3);
+		backdrop-filter: blur(20px) saturate(1.15);
+		-webkit-backdrop-filter: blur(20px) saturate(1.15);
 		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
 		transition: opacity 260ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
@@ -632,17 +635,138 @@
 		background: linear-gradient(90deg, var(--primary), color-mix(in oklab, var(--primary) 62%, #ffffff));
 	}
 
-	@media (max-width: 640px) {
+	/* ── 手机端：竖屏「视频在上、控制条在下」 ─────────────
+	 * 旧版把 16:9 的 stage 塞在屏幕正中（390×844 上只有 219px 高），
+	 * 控制条还 absolute 压在视频下缘，看起来像一张悬空的小卡，
+	 * 控件也只有 38px 高，点起来发飘。
+	 * 新版：视频横向铺满、标题抬到视频上方、控制条成为视频下方的
+	 * 一张独立深色卡片，控件统一 44px 起。 */
+	@media (max-width: 640px) and (orientation: portrait) {
+		.pipi-theater__stage {
+			width: 100vw;
+			height: auto;
+			max-height: none;
+			aspect-ratio: 16 / 9;
+			margin: calc(env(safe-area-inset-top, 0px) + 4.6rem) 0 5.8rem;
+		}
+		.pipi-theater__video {
+			border-radius: 0;
+			box-shadow: none;
+		}
+		.pipi-theater__top {
+			top: calc(-1 * 3.9rem);
+			left: 0.85rem;
+			right: 0.85rem;
+		}
+		.pipi-theater__bar {
+			top: calc(100% + 0.7rem);
+			bottom: auto;
+			left: 0.7rem;
+			right: 0.7rem;
+			padding: 0.6rem 0.75rem 0.7rem;
+			border-radius: 1.25rem;
+		}
+		.pipi-theater__nav {
+			top: 50%;
+			bottom: auto;
+			margin-top: calc(clamp(2.6rem, 4.4vw, 3.4rem) / -2);
+		}
+		.pipi-theater__btn,
+		.pipi-theater__pill {
+			width: 44px;
+			height: 44px;
+			padding: 0 0.75rem;
+		}
+		.pipi-theater__btn svg {
+			width: 21px;
+			height: 21px;
+		}
+		.pipi-theater__round {
+			width: 44px;
+			height: 44px;
+		}
+		.pipi-theater__bigplay {
+			width: 4.4rem;
+			height: 4.4rem;
+		}
+		/* 竖屏一行放不下音量滑条，保留静音按钮即可（静音键全站通用） */
 		.pipi-theater__vol-track {
 			display: none;
 		}
 		.pipi-theater__time {
-			font-size: 0.7rem;
+			font-size: 12px;
+		}
+	}
+
+	/* 横屏手机：仍是「满屏比例 + 控制条浮在底部」，只放大触控目标并抬高控制条 */
+	@media (max-width: 640px) and (orientation: landscape) {
+		.pipi-theater__btn,
+		.pipi-theater__pill {
+			width: 44px;
+			height: 44px;
 		}
 		.pipi-theater__bar {
-			padding: 0.55rem 0.7rem 0.65rem;
-			border-radius: 1.25rem;
+			left: 0.7rem;
+			right: 0.7rem;
+			bottom: calc(0.7rem + env(safe-area-inset-bottom, 0px));
 		}
+		.pipi-theater__nav {
+			top: 50%;
+			bottom: auto;
+		}
+	}
+
+	/* ── CSS 视口全屏（iOS / 微信 WebView 没有 Element Fullscreen） ──
+	 * iPhone 上 requestFullscreen 根本不存在，旧版点全屏按钮等于什么都没发生。
+	 * 现在退化成「铺满视口」：视频 contain 居中、控制条浮在底部，观感与真全屏一致
+	 * （浏览器自己的地址栏收不掉，这是 iOS 的限制，任何网页都绕不过）。 */
+	.pipi-theater.is-fullscreen {
+		background: #05060c;
+		align-items: center;
+		padding: 0;
+	}
+	.pipi-theater.is-fullscreen .pipi-theater__backdrop {
+		background: #05060c;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+	}
+	.pipi-theater.is-fullscreen .pipi-theater__stage {
+		width: 100vw;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		aspect-ratio: auto;
+		margin: 0;
+	}
+	.pipi-theater.is-fullscreen .pipi-theater__video {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.pipi-theater.is-fullscreen .pipi-theater__top {
+		top: calc(0.7rem + env(safe-area-inset-top, 0px));
+		left: 0.85rem;
+		right: 0.85rem;
+	}
+	.pipi-theater.is-fullscreen .pipi-theater__bar {
+		position: absolute;
+		top: auto;
+		bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+		left: 0.85rem;
+		right: 0.85rem;
+	}
+	.pipi-theater.is-fullscreen .pipi-theater__nav {
+		top: 50%;
+		margin-top: calc(clamp(2.6rem, 4.4vw, 3.4rem) / -2);
+	}
+
+	/* 影院打开期间锁住背景页面：手指上下滑不该带着整页滚 */
+	html.pipi-theater-open,
+	html.pipi-theater-open body {
+		overflow: hidden;
+		overscroll-behavior: none;
 	}
 </style>
 
@@ -718,9 +842,14 @@
 		};
 
 		/* ── 空闲自动隐藏 ─────────────────────────────── */
+		// 触屏设备不自动隐藏控制条：手机上「控制条淡出 → pointer-events:none」
+		// 会让第一次点按直接穿透到视频上（表现为点了全屏却在暂停），
+		// 与其让每个按钮都有一次「空点」，不如让控制条常驻。
+		const isCoarsePointer = window.matchMedia("(hover: none), (pointer: coarse)").matches;
 		const wake = () => {
 			root.classList.remove("is-idle");
 			window.clearTimeout(idleTimer);
+			if (isCoarsePointer) return;
 			idleTimer = window.setTimeout(() => {
 				if (video.paused || isDragging) return;
 				root.classList.add("is-idle");
@@ -885,10 +1014,29 @@
 		});
 
 		/* ── 播放控制 ─────────────────────────────────── */
+		/**
+		 * 开始播放的统一通道。
+		 * 直接 `play().catch(() => {})` 会吞掉真实的失败原因：刚 `load()` 完
+		 * 那一瞬间 play() 常被 AbortError 拒绝（媒体还在装载 / 被新的 load 打断），
+		 * 于是表现为「点了播放没反应」「打开影院不自动播」。
+		 * 这里失败后等一次 canplay 再重试，最多两次。
+		 */
+		function playWithRetry(attempt = 0) {
+			const p = video.play();
+			if (!p || typeof p.catch !== "function") return p;
+			return p.catch((error) => {
+				// 只对「媒体还没就绪」这种可恢复的失败重试；
+				// 其余（如被自动播放策略拒绝）交给用户自己再点一次。
+				if (attempt >= 2) return;
+				if (error && error.name === "AbortError") {
+					video.addEventListener("canplay", () => playWithRetry(attempt + 1), { once: true });
+				}
+			});
+		}
+
 		const togglePlay = () => {
 			if (video.paused) {
-				const p = video.play();
-				if (p && p.catch) p.catch(() => {});
+				playWithRetry();
 			} else {
 				video.pause();
 			}
@@ -897,7 +1045,15 @@
 
 		els.toggle.addEventListener("click", togglePlay);
 		els.bigplay.addEventListener("click", togglePlay);
-		video.addEventListener("click", togglePlay);
+		video.addEventListener("click", () => {
+			// 触屏上 idles 不再自动出现，但安卓鼠标设备仍可能命中；
+			// 处于 idle 时先唤醒，避免「想调出控制条却把视频暂停了」
+			if (root.classList.contains("is-idle")) {
+				wake();
+				return;
+			}
+			togglePlay();
+		});
 		video.addEventListener("dblclick", toggleFullscreen);
 
 		video.addEventListener("play", () => {
@@ -928,6 +1084,71 @@
 		});
 
 		/* ── 全屏 ─────────────────────────────────────── */
+		/**
+		 * 全屏策略（按可用性降级）：
+		 *   1. 标准 Element Fullscreen（安卓 Chrome / 桌面）：真全屏，浏览器 UI 收起；
+		 *   2. 无标准 API（iPhone 全系浏览器、微信 WKWebView）：退化为「CSS 视口全屏」，
+		 *      播放器铺满可视区域、控制条浮底。旧版直接调 requestFullscreen，
+		 *      在这类环境里该函数根本不存在，点了毫无反馈——这就是「点全屏不给全屏」。
+		 */
+		const supportsElementFullscreen = () =>
+			Boolean(
+				document.documentElement.requestFullscreen ||
+				document.documentElement.webkitRequestFullscreen,
+			);
+
+		const setCssFullscreen = (on) => {
+			root.classList.toggle("is-fullscreen", on);
+			root.dataset.cssFullscreen = on ? "1" : "";
+			if (on) {
+				// 横屏更贴合视频比例；iOS 不支持锁定时静默忽略
+				try {
+					screen.orientation?.lock?.("landscape").catch(() => {});
+				} catch {
+					/* 忽略 */
+				}
+			} else {
+				try {
+					screen.orientation?.unlock?.();
+				} catch {
+					/* 忽略 */
+				}
+			}
+			wake();
+		};
+
+		/**
+		 * iPhone / iPad（以及桌面 Safari）没有 Element.requestFullscreen，
+		 * 但 <video> 上有 webkitEnterFullscreen —— 它会拉起系统原生播放器，
+		 * 自动横屏、铺满屏幕、带系统手势，是 iOS 上观感最好的全屏。
+		 * 有些 WebView 只是挂了接口、调用后什么都不发生，所以用
+		 * webkitbeginfullscreen 事件 + 650ms 超时判定，没进就退回 CSS 全屏。
+		 */
+		function tryNativeVideoFullscreen() {
+			const fn = video.webkitEnterFullscreen;
+			if (typeof fn !== "function") return false;
+			let began = false;
+			const onBegin = () => {
+				began = true;
+			};
+			video.addEventListener("webkitbeginfullscreen", onBegin);
+			try {
+				fn.call(video);
+			} catch {
+				video.removeEventListener("webkitbeginfullscreen", onBegin);
+				return false;
+			}
+			window.setTimeout(() => {
+				video.removeEventListener("webkitbeginfullscreen", onBegin);
+				if (began) return;
+				// 调了但系统没接：说明这环境只是有个空接口，别让按钮空转
+				if (!document.fullscreenElement && root.dataset.cssFullscreen !== "1") {
+					setCssFullscreen(true);
+				}
+			}, 650);
+			return true;
+		}
+
 		function toggleFullscreen() {
 			const doc = document;
 			const active = doc.fullscreenElement || doc.webkitFullscreenElement;
@@ -935,14 +1156,51 @@
 				(doc.exitFullscreen || doc.webkitExitFullscreen)?.call(doc);
 				return;
 			}
+			if (root.dataset.cssFullscreen === "1") {
+				setCssFullscreen(false);
+				return;
+			}
+			if (tryNativeVideoFullscreen()) return;
+			if (!supportsElementFullscreen()) {
+				setCssFullscreen(true);
+				return;
+			}
 			const target = root;
-			(target.requestFullscreen || target.webkitRequestFullscreen)?.call(target);
+			let settled = false;
+			const fallback = () => {
+				settled = true;
+				setCssFullscreen(true);
+			};
+			try {
+				const result = (target.requestFullscreen || target.webkitRequestFullscreen)?.call(target);
+				if (result && typeof result.catch === "function") {
+					// 被浏览器拒绝（权限策略 / iframe）时退回 CSS 全屏，别让按钮变成死键
+					result.catch(() => {
+						if (!settled) fallback();
+					});
+				}
+			} catch {
+				fallback();
+			}
+			// 有些环境（无头浏览器、部分 Android WebView）里 requestFullscreen 既不
+			// resolve 也不 reject，一直挂着——按钮就成了「点了没反应的死键」。
+			// 650ms 后还没进全屏就自己接管，行为在真机上依然一致。
+			window.setTimeout(() => {
+				if (settled) return;
+				const nowActive = doc.fullscreenElement || doc.webkitFullscreenElement;
+				if (!nowActive) fallback();
+			}, 650);
 		}
 
 		els.fullscreen.addEventListener("click", toggleFullscreen);
 		const syncFullscreen = () => {
-			const active = document.fullscreenElement || document.webkitFullscreenElement;
-			root.classList.toggle("is-fullscreen", !!active);
+			const active = document.fullscreenElement || doc.webkitFullscreenElement;
+			if (active) {
+				root.classList.add("is-fullscreen");
+				root.dataset.cssFullscreen = "";
+				return;
+			}
+			root.classList.toggle("is-fullscreen", root.dataset.cssFullscreen === "1");
 		};
 		document.addEventListener("fullscreenchange", syncFullscreen);
 		document.addEventListener("webkitfullscreenchange", syncFullscreen);
@@ -1032,6 +1290,9 @@
 			if (document.fullscreenElement || document.webkitFullscreenElement) {
 				(document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
 			}
+			// CSS 视口全屏没有原生事件可依赖，关闭时要自己收回状态与方向锁
+			if (root.dataset.cssFullscreen === "1") setCssFullscreen(false);
+			root.classList.remove("is-fullscreen");
 
 			if (typeof onClose === "function") {
 				try {
@@ -1067,8 +1328,7 @@
 			video.load();
 
 			const start = () => {
-				const p = video.play();
-				if (p && p.catch) p.catch(() => {});
+				playWithRetry();
 			};
 			if (video.readyState >= 1) start();
 			else video.addEventListener("loadedmetadata", start, { once: true });
@@ -1141,8 +1401,7 @@
 						/* 元数据未就绪时忽略 */
 					}
 				}
-				const p = video.play();
-				if (p && p.catch) p.catch(() => {});
+				playWithRetry();
 			};
 
 			if (video.readyState >= 1) start();

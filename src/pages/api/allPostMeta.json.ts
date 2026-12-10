@@ -18,9 +18,12 @@ const getPostCover = async (
 	);
 	if (!isLocalImage) return processedImage;
 
-	const files = import.meta.glob<ImageMetadata>("../../**", {
-		import: "default",
-	});
+	const files = import.meta.glob<ImageMetadata>(
+		"../../**/*.{png,jpg,jpeg,webp,avif,gif,svg}",
+		{
+			import: "default",
+		},
+	);
 	const basePath = getFileDirFromPath(filePath || "");
 	const normalizedPath = path
 		.normalize(path.join("../../", basePath, processedImage))

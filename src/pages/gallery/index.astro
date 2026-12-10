@@ -1,7 +1,6 @@
 ---
 import { Icon } from "astro-icon/components";
 import AlbumCard from "@/components/pages/gallery/AlbumCard.astro";
-import GalleryStudio from "@/components/pages/gallery/GalleryStudio.astro";
 import { siteConfig } from "@/config";
 import I18nKey from "@/i18n/i18nKey";
 import { i18n } from "@/i18n/translation";
@@ -52,8 +51,7 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
               <Icon is:inline name="material-symbols:tune-rounded" class="text-[1.1rem]" />
               <span>相册工作台</span>
             </button>
-          )}
-        </div>
+          )}        </div>
         {description && (
           <p class="text-base text-neutral-600 dark:text-neutral-400 leading-relaxed mb-4">
             {description}
@@ -130,7 +128,7 @@ const allTags = [...new Set(albums.flatMap((a) => a.tags || []))].sort();
     </div>
   </div>
 
-  {import.meta.env.DEV && <GalleryStudio />}
+  {/* 相册工作台已由 Layout 全站挂载（仅 dev），这里不再重复渲染 */}
 
   <script slot="head" is:inline>
     if (!customElements.get("gallery-filter")) {

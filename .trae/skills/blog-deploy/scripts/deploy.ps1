@@ -45,6 +45,11 @@ robocopy (Join-Path $buildDir "dist") $pub /E /XD (Join-Path $buildDir "dist\ass
 New-Item -ItemType Directory -Path (Join-Path $pub "assets\videos") -Force | Out-Null
 New-Item -ItemType Directory -Path (Join-Path $pub "assets\music") -Force | Out-Null
 
+$orphanFriends = Join-Path $pub "friends"
+if ((Test-Path $orphanFriends) -and -not (Get-ChildItem $orphanFriends -Recurse -File -Filter *.html)) {
+    Remove-Item $orphanFriends -Recurse -Force
+}
+
 $fileLimit = 10MB
 Get-ChildItem (Join-Path $buildDir "dist\assets\videos") -Filter *.mp4 | ForEach-Object {
     $out = Join-Path $pub ("assets\videos\" + $_.Name)
